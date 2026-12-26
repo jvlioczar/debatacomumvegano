@@ -1,6 +1,6 @@
 # Debata com um vegano!
 
-Aplicação de debate de 2 minutos sobre ética animal em português do Brasil, baseada no [Guia Pelos Animais](https://github.com/jvlioczar/pelosanimais).
+Aplicação de debate de 2 minutos sobre ética animal em português do Brasil, baseada no [Guia Pelos Animais](https://pelosanimais.biblioverse.org).
 
 ## Como funciona
 
@@ -12,7 +12,7 @@ Aplicação de debate de 2 minutos sobre ética animal em português do Brasil, 
 1. Envie o código para um repositório no GitHub (branch `main`).
 2. No repositório, acesse **Settings → Pages**.
 3. Em **Build and deployment → Source**, selecione **GitHub Actions**.
-4. O workflow `.github/workflows/deploy-pages.yml` faz o build e publica automaticamente o site.
+4. O workflow `.github/workflows/deploy-pages.yml` faz o build e publica automaticamente o site em **https://debatecomvegano.biblioverse.org** (já configurado via `public/CNAME`).
 
 > Opcional: se no futuro você hospedar `server.js` em um serviço Node (como Render ou Railway) com sua `GEMINI_API_KEY`, basta definir a variável de repositório `VITE_API_BASE_URL` no GitHub (`Settings → Secrets and variables → Actions → Variables`) com a URL do servidor. Nunca coloque chaves de API no código do navegador.
 

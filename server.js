@@ -656,9 +656,13 @@ const MIME = {
   '.json': 'application/json; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
   '.ico': 'image/x-icon',
   '.woff2': 'font/woff2',
   '.wav': 'audio/wav',
+  '.webmanifest': 'application/manifest+json; charset=utf-8',
+  '.txt': 'text/plain; charset=utf-8',
 };
 
 function sendJson(res, status, body, extraHeaders = {}) {
@@ -1189,6 +1193,7 @@ function serveBuiltFile(req, res, url) {
 
   const type = MIME[extname(target).toLowerCase()] || 'application/octet-stream';
   const headers = { ...BASE_HEADERS, 'Content-Type': type };
+  let body = readFileSync(target);
   if (type.startsWith('text/html')) {
     headers['Content-Security-Policy'] = CSP;
     headers['Cache-Control'] = 'no-cache';
@@ -1196,7 +1201,7 @@ function serveBuiltFile(req, res, url) {
     headers['Cache-Control'] = 'public, max-age=31536000, immutable';
   }
   res.writeHead(200, headers);
-  res.end(req.method === 'HEAD' ? undefined : readFileSync(target));
+  res.end(req.method === 'HEAD' ? undefined : body);
 }
 
 // ---------------------------------------------------------------------------

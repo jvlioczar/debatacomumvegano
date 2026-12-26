@@ -40,7 +40,7 @@ const API_BASE = String(import.meta.env.VITE_API_BASE_URL || '').trim().replace(
 function isStaticGithubPagesHost(): boolean {
   if (typeof window === 'undefined' || API_BASE) return false;
   const host = window.location.hostname.toLowerCase();
-  return host.endsWith('.github.io');
+  return host.endsWith('.github.io') || host === 'debatecomvegano.biblioverse.org';
 }
 
 // Memoriza apenas quando claramente não há backend (GitHub Pages ou 404/405),

@@ -101,7 +101,7 @@ export function SetupStage({
             <span>
               Veja mais em:{' '}
               <a
-                href="https://github.com/jvlioczar/pelosanimais"
+                href="https://pelosanimais.biblioverse.org"
                 target="_blank"
                 rel="noopener noreferrer"
               >

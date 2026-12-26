@@ -577,7 +577,7 @@ export function App() {
             <nav className="app-footer-links" aria-label="Fonte">
               <span>Veja mais em: </span>
               <a
-                href="https://github.com/jvlioczar/pelosanimais"
+                href="https://pelosanimais.biblioverse.org"
                 target="_blank"
                 rel="noopener noreferrer"
               >

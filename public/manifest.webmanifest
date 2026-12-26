@@ -1,0 +1,17 @@
+{
+  "name": "Debata com um vegano!",
+  "short_name": "Debata Vegano",
+  "description": "Consegue vencer uma IA vegana em 2 minutos? Teste seus argumentos sobre ética animal e receba um veredito lógico claro.",
+  "lang": "pt-BR",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#fcfaf5",
+  "theme_color": "#0a3703",
+  "icons": [
+    {
+      "src": "./favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

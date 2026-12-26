@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://debatecomvegano.biblioverse.org/sitemap.xml
