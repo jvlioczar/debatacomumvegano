@@ -731,7 +731,7 @@ async function handleApi(req, res, url) {
     return sendJson(res, 200, {
       mode: 'hybrid',
       hasAi: providers.length > 0,
-      roundDurationSeconds: 120,
+      roundDurationSeconds: 105,
     });
   }
 
@@ -765,7 +765,7 @@ async function handleApi(req, res, url) {
           userMessage: 'Abra o debate em 1 ou 2 frases curtas assumindo sua posição e desafiando o usuário.',
           transcript: [],
           compactContext: opening.compactContext,
-          remainingSec: 120,
+          remainingSec: 105,
         }),
         jsonMode: false,
         timeoutMs: 10_000,
@@ -798,7 +798,7 @@ async function handleApi(req, res, url) {
       const userStance = clampString(body.userStance, 120) || 'Defendo';
       const geminiStance = clampString(body.geminiStance, 120) || 'Contesto';
       const userMessage = clampString(body.userMessage, 700);
-      const remainingSec = Math.max(0, Math.min(180, Number(body.remainingSec) || 120));
+      const remainingSec = Math.max(0, Math.min(180, Number(body.remainingSec) || 105));
       const usedKeys = Array.isArray(body.usedKeys)
         ? body.usedKeys.slice(0, 40).map((k) => clampString(k, 32)).filter(Boolean)
         : [];
@@ -843,8 +843,8 @@ async function handleApi(req, res, url) {
 
       const updatedTranscript = [
         ...transcript,
-        { speaker: 'YOU', text: userMessage, timestampSec: Math.max(0, 120 - remainingSec) },
-        { speaker: 'GEMINI', text: replyText, timestampSec: Math.max(0, 120 - remainingSec) },
+        { speaker: 'YOU', text: userMessage, timestampSec: Math.max(0, 105 - remainingSec) },
+        { speaker: 'GEMINI', text: replyText, timestampSec: Math.max(0, 105 - remainingSec) },
       ];
 
       const momentum = computeLocalMomentum({
@@ -1059,7 +1059,7 @@ async function handleApi(req, res, url) {
       const topic = clampString(body.topic, 240) || 'Rodada sem título';
       const userStance = clampString(body.userStance, 120) || 'Defendo';
       const geminiStance = clampString(body.geminiStance, 120) || 'Contesto';
-      const durationSec = Math.max(1, Math.min(240, Number(body.durationSec) || 120));
+      const durationSec = Math.max(1, Math.min(240, Number(body.durationSec) || 105));
       const transcript = sanitizeTranscript(body.transcript);
 
       if (transcript.length === 0) {

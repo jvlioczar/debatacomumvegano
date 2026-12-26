@@ -276,7 +276,7 @@ export function App() {
         speakIfEnabled(data.reply);
       } catch {
         if (!mountedRef.current || endingRoundRef.current) return;
-        const fallback = `A rodada de 2 minutos começou. Qual é o seu principal argumento para sustentar "${config.userStance}"?`;
+        const fallback = `A rodada de 1:45 começou. Qual é o seu principal argumento para sustentar "${config.userStance}"?`;
         setMessages([
           {
             id: nextMsgIdRef.current++,
@@ -414,7 +414,7 @@ export function App() {
     });
   }, []);
 
-  // Countdown clock during Live stage (2:00).
+  // Countdown clock during Live stage (1:45).
   useEffect(() => {
     if (stage !== 'live' || qaMode === 'live' || qaMode === 'live-urgent') return;
 

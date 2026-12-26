@@ -86,14 +86,14 @@ export function SetupStage({
     <div className="stage-enter setup-stage">
       <div className="setup-grid">
         <div className="setup-hero">
-          <p className="setup-kicker">Debate por texto ou voz livre · 2 minutos</p>
+          <p className="setup-kicker">Debate por texto ou voz livre · 1:45</p>
           <h1 className="display-h1 setup-title">
             Consegue vencer
             <br />
             uma <span className="setup-title-accent">IA vegana?</span>
           </h1>
           <p className="setup-sub">
-            Escolha uma objeção clássica ou escreva a sua. Você tem 2 minutos para testar seus
+            Escolha uma objeção clássica ou escreva a sua. Você tem 1 minuto e 45 para testar seus
             argumentos digitando ou ditando de graça pelo navegador, contra uma base completa de
             ética animal com resposta inteligente e automática pela própria base do site.
           </p>
@@ -289,7 +289,7 @@ export function SetupStage({
                 title={startDisabledReason || undefined}
                 onClick={onStartRound}
               >
-                <span>Iniciar rodada de 2:00</span>
+                <span>Iniciar rodada de 1:45</span>
               </button>
 
               <p className="setup-disclaimer">Não compartilhe informações pessoais ou sensíveis.</p>

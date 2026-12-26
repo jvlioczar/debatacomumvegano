@@ -139,7 +139,7 @@ export async function sendDebateTurn(params: {
     remainingSec: params.remainingSec,
   });
 
-  const elapsedSec = Math.max(0, 120 - params.remainingSec);
+  const elapsedSec = Math.max(0, 105 - params.remainingSec);
   const updatedTranscript: TranscriptLine[] = [
     ...params.transcript,
     { speaker: 'GEMINI', text: retrieval.fallbackReply, timestampSec: elapsedSec },

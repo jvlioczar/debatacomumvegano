@@ -308,8 +308,8 @@ export function LiveStage({
             value={draft}
             placeholder={
               listening
-                ? 'Ouvindo sua voz… fale naturalmente ou clique em enviar'
-                : 'Escreva seu argumento e aperte Enter para rebater…'
+                ? 'Ouvindo sua voz… quando terminar, aperte Enviar ao lado →'
+                : 'Digite ou grave sua voz. Depois aperte Enviar ao lado →'
             }
             onChange={(e) => onDraftChange(e.target.value)}
             onKeyDown={(e) => {
@@ -325,12 +325,12 @@ export function LiveStage({
                 type="button"
                 className={listening ? 'composer-mic-btn is-listening' : 'composer-mic-btn'}
                 aria-pressed={listening}
-                aria-label={listening ? 'Parar ditado por voz' : 'Ditar argumento pelo microfone'}
-                title={listening ? 'Parar ditado' : 'Ditar de graça pelo navegador'}
+                aria-label={listening ? 'Parar gravação de voz' : 'Gravar argumento por voz'}
+                title={listening ? 'Parar gravação' : 'Gravar voz (depois clique em Enviar)'}
                 onClick={onToggleDictation}
               >
                 {listening ? <MicOffIcon /> : <MicIcon />}
-                <span>{listening ? 'Ouvindo' : 'Ditar'}</span>
+                <span>{listening ? 'Ouvindo' : 'Gravar voz'}</span>
               </button>
             ) : null}
             <button
@@ -350,7 +350,9 @@ export function LiveStage({
           </p>
         ) : (
           <p className="composer-hint">
-            Enter envia · Shift+Enter quebra linha{dictationSupported ? ' · ditado por voz gratuito do navegador' : ''}
+            {dictationSupported
+              ? 'Use voz ou texto. Depois, clique em Enviar (ao lado de Gravar voz) ou aperte Enter.'
+              : 'Escreva seu argumento e clique em Enviar (ou aperte Enter).'}
           </p>
         )}
       </section>

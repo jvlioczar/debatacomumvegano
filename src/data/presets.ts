@@ -4,7 +4,7 @@
  */
 import type { TopicPreset } from '../types';
 
-export const ROUND_DURATION_SECONDS = 120;
+export const ROUND_DURATION_SECONDS = 105;
 
 export const TOPIC_PRESETS: TopicPreset[] = [
   {

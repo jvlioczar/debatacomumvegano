@@ -1,6 +1,6 @@
 # Debata com um vegano!
 
-Aplicação de debate de 2 minutos sobre ética animal em português do Brasil, baseada no [Guia Pelos Animais](https://pelosanimais.biblioverse.org).
+Aplicação de debate de 1 minuto e 45 sobre ética animal em português do Brasil, baseada no [Guia Pelos Animais](https://pelosanimais.biblioverse.org).
 
 ## Como funciona
 
