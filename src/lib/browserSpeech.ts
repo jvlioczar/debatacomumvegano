@@ -156,7 +156,7 @@ export function speakPortuguese(text: string, onEnd?: () => void): void {
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = 'pt-BR';
-    utterance.rate = 1.06;
+    utterance.rate = 1.25;
     utterance.pitch = 1.0;
 
     const voices = window.speechSynthesis.getVoices();
