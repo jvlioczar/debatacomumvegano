@@ -17,6 +17,7 @@ export interface DetectedFallacy {
   label: string;
   explanation: string;
   counter: string;
+  matchedClause?: string;
 }
 
 export interface TurnRetrievalResult {
@@ -60,6 +61,9 @@ export function retrieveForTurn(params: {
 }): TurnRetrievalResult;
 
 export function computeLocalMomentum(params: {
+  topic?: string;
+  userStance?: string;
+  geminiStance?: string;
   transcript: Array<{ speaker: 'YOU' | 'GEMINI'; text: string; timestampSec: number }>;
   detectedFallacy?: DetectedFallacy | null;
   matchedCount?: number;

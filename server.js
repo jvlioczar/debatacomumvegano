@@ -20,6 +20,7 @@ import {
   buildLocalVerdict,
   buildOpeningReply,
   computeLocalMomentum,
+  isUserDefendingVegan,
   retrieveForTurn,
 } from './src/lib/localDebater.js';
 import {
@@ -471,7 +472,7 @@ async function runMomentum({ topic, userStance, geminiStance, transcript }) {
     }
   }
   return {
-    momentum: computeLocalMomentum({ transcript }),
+    momentum: computeLocalMomentum({ topic, userStance, geminiStance, transcript }),
     source: 'local',
   };
 }
@@ -756,7 +757,7 @@ async function handleApi(req, res, url) {
       const opening = buildOpeningReply({ topic, userStance, geminiStance });
       const aiResult = await generateWithFreeChain({
         systemInstruction: buildHybridTurnSystemInstruction({
-          isDevilAdvocate: /papel de crítico/i.test(opening.reply),
+          isDevilAdvocate: isUserDefendingVegan({ topic, userStance, geminiStance }),
         }),
         userPrompt: buildHybridTurnPrompt({
           topic,
@@ -848,6 +849,9 @@ async function handleApi(req, res, url) {
       ];
 
       const momentum = computeLocalMomentum({
+        topic,
+        userStance,
+        geminiStance,
         transcript: updatedTranscript,
         detectedFallacy: retrieval.detectedFallacy,
         matchedCount: retrieval.matchedArgs.length,
@@ -1040,7 +1044,7 @@ async function handleApi(req, res, url) {
         if (err instanceof HttpError) throw err;
         return sendJson(res, 200, {
           ok: true,
-          momentum: computeLocalMomentum({ transcript }),
+          momentum: computeLocalMomentum({ topic, userStance, geminiStance, transcript }),
           source: 'local',
         });
       }

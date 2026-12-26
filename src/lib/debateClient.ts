@@ -146,6 +146,9 @@ export async function sendDebateTurn(params: {
   ];
 
   const momentum = local.computeLocalMomentum({
+    topic: params.topic,
+    userStance: params.userStance,
+    geminiStance: params.geminiStance,
     transcript: updatedTranscript,
     detectedFallacy: retrieval.detectedFallacy,
     matchedCount: retrieval.matchedArgs.length,

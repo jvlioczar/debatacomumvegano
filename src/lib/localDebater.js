@@ -57,74 +57,86 @@ const FALLACY_DETECTORS = [
   {
     id: 'apelo-natureza',
     label: 'Achar que natural = certo',
-    pattern: /\b(natur(al|eza)|instinto|le[aã]o|le[oõ]es|predador|cadeia alimentar|selva|evolu(i|c|í)|canin[oa]s?|biologia)\b/i,
-    explanation: 'só porque acontece na natureza não quer dizer que esteja certo pra gente.',
+    skipWhenDefendingVegan: true,
+    pattern: /\b((?:e|é|sao|são|faz parte da|esta na|está na|vem da|tudo)\s+(?:a\s+)?natur(?:al|eza)|(?:natureza|biologia|evolu[cç][aã]o|instinto)\s+(?:permite|manda|justifica|exige|fez|ensina)|(?:le[aã]o|le[oõ]es|predador(?:es)?|tigre|lobo)\s+(?:come|comem|mata|matam|ca[cç]a|ca[cç]am)|(?:temos|nossos?)\s+canin[oa]s?|(?:somos|humanos?\s+s[aã]o)\s+(?:on[ií]vor[oa]s?|predador(?:es)?|carn[ií]vor[oa]s?)|cadeia alimentar\s+(?:permite|justifica|manda)|sempre comemos por instinto)\b/i,
+    explanation: 'só porque algo acontece na natureza não quer dizer que esteja certo pra gente.',
     counter: 'Na natureza também tem doença e briga, mas a gente usa remédio e evita violência. Hoje dá pra escolher melhor.',
   },
   {
     id: 'apelo-tradicao',
     label: 'Fazer só por costume',
-    pattern: /\b(sempre foi|sempre com(i|emos|eram)|tradi[cç][aã]o|cultura|costume|todo mundo|normal|ancestra|churrasco|h[aá]bito|gera[cç][oõ]es)\b/i,
+    skipWhenDefendingVegan: true,
+    pattern: /\b(sempre foi assim|sempre com(?:i|emos|eram)|[eé]\s+tradi[cç][aã]o|faz parte da (?:nossa )?cultura|todo mundo come|todo mundo faz|[eé]\s+normal comer|ancestrais comiam|costume de gera[cç][oõ]es)\b/i,
     explanation: 'fazer algo há muito tempo ou muita gente fazer não prova que é justo.',
     counter: 'Costume muda com o tempo. Muita coisa que já foi normal hoje a gente entende que machucava demais.',
   },
   {
     id: 'nirvana',
     label: 'Pensamento de tudo ou nada',
-    pattern: /\b(perfeit[oa]|imposs[ií]vel evitar|n[aã]o zera|colheita|ratos?|celular|mosquito|formiga|mata[mr]? inseto|tamb[eé]m mata)\b/i,
+    skipWhenDefendingVegan: true,
+    pattern: /\b(n[aã]o d[aá] pra ser perfeit[oa]|imposs[ií]vel evitar tudo|n[aã]o zera o sofrimento|na colheita tamb[eé]m morre|voc[eê] tamb[eé]m mata inseto|seu celular tamb[eé]m|n[aã]o resolve cem por cento)\b/i,
     explanation: 'não dá pra evitar todo o dano do mundo, mas isso não impede de evitar o maior.',
     counter: 'Ninguém consegue zerar tudo, mas escolher o que causa bem menos dor já faz muita diferença.',
   },
   {
     id: 'tu-quoque',
     label: 'Mudar o foco pra pessoa',
-    pattern: /\b(hip[oó]crita|hipocrisia|voc[eê] tamb[eé]m|seu celular|seu carro|e o seu|mas voc[eê] usa|ningu[eé]m [eé] santo)\b/i,
+    skipWhenDefendingVegan: false,
+    pattern: /\b(voc[eê] [eé] hip[oó]crita|hipocrisia sua|voc[eê] tamb[eé]m usa|mas e o seu celular|mas e o seu carro|ningu[eé]m [eé] santo)\b/i,
     explanation: 'apontar um erro de quem fala não muda se o assunto em si é certo ou errado.',
     counter: 'Mesmo se a pessoa não for perfeita, a dor que os animais sentem continua sendo real.',
   },
   {
     id: 'futilidade',
     label: 'Achar que um não muda nada',
-    pattern: /\b(n[aã]o muda nada|n[aã]o faz diferen[cç]a|um s[oó]|uma pessoa|o sistema|capitalismo|vai continuar vendendo|gota no oceano)\b/i,
+    skipWhenDefendingVegan: true,
+    pattern: /\b(n[aã]o muda nada|n[aã]o faz diferen[cç]a|um s[oó] n[aã]o|uma pessoa s[oó] n[aã]o|vai continuar vendendo|gota no oceano|n[aã]o adianta parar)\b/i,
     explanation: 'toda mudança grande começa com gente comum mudando aos poucos.',
     counter: 'Se ninguém fizesse a sua parte porque é pouco, ninguém votava nem reciclava. Junto, pesa no mercado.',
   },
   {
     id: 'falsa-dicotomia',
     label: 'Ver só dois extremos',
-    pattern: /\b(ou come|ou morre|s[oó] tem duas|n[aã]o tem alternativa|inevit[aá]vel|obrigat[oó]rio|precisa matar)\b/i,
+    skipWhenDefendingVegan: true,
+    pattern: /\b(ou come carne ou|ou morre de fome|s[oó] tem duas op[cç][oõ]es|n[aã]o tem alternativa|precisa matar para comer|tem que matar pra viver)\b/i,
     explanation: 'parece que não existe meio-termo, mas hoje tem opção fácil no mercado.',
     counter: 'A escolha não é entre passar fome ou comer carne. Dá pra comer bem e barato sem matar animais.',
   },
   {
     id: 'apelo-prazer',
     label: 'Colocar gosto acima da dor',
-    pattern: /\b(gostos[oa]|sabor|prazer|delici[oa]s[oa]|picanha|bacon|amo carne|adoro queijo)\b/i,
+    skipWhenDefendingVegan: true,
+    pattern: /\b(mas [eé] gostos[oa]|amo carne|adoro carne|adoro queijo|amo bacon|n[aã]o abro m[aã]o do sabor|picanha [eé] bom|sabor vale mais)\b/i,
     explanation: 'o gosto dura alguns minutos, mas o animal perde a vida inteira.',
     counter: 'Dá pra fazer comida muito gostosa sem causar dor. O prazer de comer não deveria valer mais que uma vida.',
   },
   {
     id: 'especismo',
     label: 'Usar inteligência como régua',
-    pattern: /\b(humanos? s[aã]o superiores?|valem? mais|n[aã]o pensam?|racional|intelig[eê]ncia|bichos? n[aã]o|s[oó] [eé] um animal)\b/i,
+    skipWhenDefendingVegan: true,
+    pattern: /\b(humanos? s[aã]o superiores?|valemos? mais que|animais? n[aã]o pensam?|s[oó] [eé] um animal|[eé] s[oó] um bicho|bicho n[aã]o tem valor)\b/i,
     explanation: 'ser mais inteligente não dá direito de machucar quem também sente dor.',
     counter: 'A gente protege bebês e pessoas com deficiência mesmo sem eles raciocinarem como um adulto. Sentir dor é o que importa.',
   },
   {
     id: 'apelo-lei',
     label: 'Confundir lei com o que é justo',
-    pattern: /\b(limite [eé] a lei|est[aá] na lei|n[aã]o [eé] crime|se [eé] legal|lei permite|lei deixa|dentro da lei|obede[cç]o a lei)\b/i,
+    skipWhenDefendingVegan: false,
+    pattern: /\b(limite [eé] a lei|se est[aá] na lei|n[aã]o [eé] crime ent[aã]o|se [eé] legal ent[aã]o|a lei permite|a lei deixa|t[aá] dentro da lei|obede[cç]o s[oó] a lei)\b/i,
     explanation: 'a lei só diz o que é permitido hoje; se ela fosse a única base, nenhuma regra injusta do passado teria mudado.',
     counter: 'A lei não inventa o que é certo, ela só acompanha o que a sociedade já aceitou. Se todo mundo usasse só a lei do momento como régua, nenhuma injustiça antiga teria acabado.',
   },
   {
     id: 'relativismo',
     label: 'Relativismo (dizer que tudo depende de cada um)',
-    pattern: /\b(moral [eé] relativa|relativ[oa]|n[aã]o me importo|n[aã]o ligo|t[oô] nem a[ií]|n[aã]o vou mudar|tanto faz|quem disse o que [eé] certo|cada um tem sua verdade|n[aã]o existe certo ou errado|subjetiv[oa]|eu n[aã]o tenho culpa|n[aã]o quero saber)\b/i,
+    skipWhenDefendingVegan: false,
+    pattern: /\b(moral [eé] relativa|tudo [eé] relativo|n[aã]o me importo|n[aã]o ligo|t[oô] nem a[ií]|n[aã]o vou mudar|tanto faz|quem disse o que [eé] certo|cada um tem sua verdade|n[aã]o existe certo ou errado|eu n[aã]o tenho culpa|n[aã]o quero saber|problema deles)\b/i,
     explanation: 'se certo e errado dependessem só de cada pessoa ou de "não ligar", a sociedade perderia qualquer base para proibir violência.',
     counter: 'Se cada um criasse a própria regra, a sociedade não teria base nenhuma contra roubo ou violência. Dizer "não me importo" ou "não existe certo e errado" desmorona quando a vítima é você.',
   },
 ];
+
+const FALLACY_NEGATION_RE = /\b(nao e porque|nao quer dizer|nao significa|nao justifica|nao prova|nao basta|nao e so porque|nao depende|nao escolhe|nao tem escolha|nao e sobre|discordo de|contra essa ideia|mesmo que seja|nao precisa ser perfeit|nao digo que)\b/;
 
 const DEVIL_ADVOCATE_OPENERS = [
   'Olha, eu discordo de você: comer carne faz parte da nossa cultura e da nossa rotina há gerações, e a maioria das pessoas não vai abrir mão disso. Por que você acha que deveríamos mudar algo tão enraizado?',
@@ -137,7 +149,32 @@ const DEVIL_TOPIC_THREADS = [
     family: 'N',
     match: /selvagem|selvagens|natureza|floresta|ecossistema|predador/,
     opener: 'Eu defendo não explorar animais, mas cuidar de animais selvagens já é outra pauta: não fomos nós que causamos o sofrimento na natureza. Por que você acha que temos obrigação de intervir lá?',
-    antiespecismoReply: 'Mesmo olhando pelo antiespecismo, uma coisa é parar de machucar quem está sob nosso controle; outra bem diferente é assumir a responsabilidade por tudo que acontece na selva. Como a gente decidiria onde intervir sem piorar tudo?',
+    reactions: [
+      {
+        match: /\b(antiespecis|especis|defesa animal)\b/,
+        reply: 'Mesmo olhando pelo antiespecismo, uma coisa é parar de machucar quem está sob nosso controle; outra bem diferente é assumir a responsabilidade por tudo que acontece na selva. Como a gente decidiria onde intervir sem piorar tudo?',
+      },
+      {
+        match: /\b(ciencia|vacina|remedio|estudo|pesquisa|tecnologia|aos poucos|devagar|gradual|ecologia)\b/,
+        reply: 'Estudar antes de agir ajuda, mas ecossistemas são imprevisíveis: quando a gente mexe numa espécie, outras cinco podem sair prejudicadas. Você confiaria que a ciência já sabe evitar esses efeitos colaterais?',
+      },
+      {
+        match: /\b(superpopulacao|equilibrio|desequilibrio|ecossistema|cadeia)\b/,
+        reply: 'Justamente por isso eu sou cético: mesmo bem-intencionada, uma intervenção humana pode quebrar o equilíbrio e multiplicar o sofrimento em vez de reduzir. Qual exemplo prático te dá segurança nisso?',
+      },
+      {
+        match: /\b(sofre|sofrimento|dor|doenca|fome|frio|morre|salvar|ajudar|ajuda)\b/,
+        reply: 'Eu também não gosto de ver nenhum bicho sofrendo, mas ajudar um animal selvagem pode exigir tirar recurso de quem já depende direto de nós. Entre o que a gente causou e o que é da natureza, você colocaria tudo no mesmo peso?',
+      },
+      {
+        match: /\b(predador|leao|lobo|tigre|presa|caca|cacar|come outro)\b/,
+        reply: 'Se o nosso critério é evitar dor, o leão caçando a zebra também vira um problema moral. E aí: você defenderia impedir predadores de caçar na natureza?',
+      },
+      {
+        match: /\b(cachorro|gato|humano|bebe|crianca|pessoa|incendio|emergencia)\b/,
+        reply: 'Comparar com um cachorro perdido ou uma pessoa ajuda, só que ali a gente consegue resolver fácil sem afetar uma floresta inteira. O que funciona num quintal funciona igual na selva?',
+      },
+    ],
     turns: [
       'A natureza tem um equilíbrio próprio. Se a gente começa a interferir para salvar um bicho de um predador ou de uma doença, pode gerar superpopulação e acabar causando mais morte depois. Você não vê esse risco?',
       'Além disso, a escala é gigante: existem trilhões de animais selvagens no mundo. Como a gente conseguiria ajudar na prática sem desviar recursos que já faltam pra ajudar humanos e animais domésticos?',
@@ -150,6 +187,20 @@ const DEVIL_TOPIC_THREADS = [
     family: 'B',
     match: /abate|humanitario|indolor|bem estar|pasto|sem dor/,
     opener: 'Se o animal tem uma vida boa no pasto e morre rápido, sem sofrimento, eu não vejo o mesmo problema que existe em criação industrial. Por que você acha que isso ainda é errado?',
+    reactions: [
+      {
+        match: /\b(matar|vida|jovem|idade|nao quer morrer|direito|rouba|perde a vida|futuro)\b/,
+        reply: 'Eu entendo que tirar a vida cedo importa, mas o boi não tem planos pro futuro como uma pessoa tem. Se ele viveu bem e não sentiu dor na hora, qual seria o prejuízo real pra ele?',
+      },
+      {
+        match: /\b(industria|engano|marketing|mentira|propaganda|selo|fiscaliza)\b/,
+        reply: 'Concordo que muita empresa abusa do selo "humanitário". Mas se um sítio pequeno fiscalizar direito e garantir pasto aberto e fim rápido, ainda assim não dá pra diferenciar da criação cruel?',
+      },
+      {
+        match: /\b(cachorro|gato|humano|bebe|pessoa|faria com)\b/,
+        reply: 'A gente não cria cachorro pra comer por laço afetivo, mas eu aceito que não dá pra igualar tudo com humano. Pra você, então, criar com conforto e matar sem dor é tão grave quanto torturar?',
+      },
+    ],
     turns: [
       'Mas o animal não fica planejando a aposentadoria nem sabe que vai morrer no dia seguinte. Se a vida dele foi boa e o fim foi sem dor, qual seria o dano real pra ele?',
       'Na minha visão, exigir o fim total da criação é irreal. Melhorar as condições e fiscalizar o abate não traria muito mais resultado prático do que tentar convencer todo mundo a virar vegano?',
@@ -161,6 +212,20 @@ const DEVIL_TOPIC_THREADS = [
     family: 'C',
     match: /natural|necessario|onivoro|dente|canino|biologia|evolu/,
     opener: 'O ser humano evoluiu comendo carne, nosso corpo digere bem e isso fez parte da nossa sobrevivência. Se faz parte da nossa natureza, por que eu deveria parar agora?',
+    reactions: [
+      {
+        match: /\b(remedio|vacina|doenca|violencia|natureza tambem|aviao|celular|roupa|internet|mercado)\b/,
+        reply: 'Concordo que a gente já superou várias coisas da natureza com tecnologia, mas remédio resolve doença que mata. Comer carne continua sendo algo gostoso e prático que o corpo aproveita bem, por que cortar?',
+      },
+      {
+        match: /\b(feijao|arroz|lentilha|soja|proteina|b12|ferro|saudavel|suplemento|barato)\b/,
+        reply: 'Dá pra sobreviver com grãos e suplemento, mas precisa de tempo e planejamento que muita gente não tem. A carne entrega tudo pronto num prato só, não é uma vantagem prática real?',
+      },
+      {
+        match: /\b(leao|predador|animal|escolha|escolher|racional|consciencia)\b/,
+        reply: 'Sim, nós temos mais escolha que um predador. Mesmo assim, entre reduzir a carne industrial e cortar 100% de tudo, por que exigir a mudança mais radical?',
+      },
+    ],
     turns: [
       'Tudo bem que hoje existe mercado, mas nem todo mundo tem tempo, grana ou acesso pra montar um cardápio equilibrado sem carne. A carne resolve tudo em um alimento só, não é mais prático?',
       'A gente continua fazendo várias coisas que vieram da nossa biologia e ninguém trata isso como errado. Qual critério separa o que é natural e bom do que é natural e ruim?',
@@ -172,6 +237,16 @@ const DEVIL_TOPIC_THREADS = [
     family: 'B',
     match: /leite|laticinio|queijo|ovo|ovos|galinha|vaca/,
     opener: 'Eu até entendo criticar a carne, mas leite e ovos não exigem matar o animal pra produzir. Se fosse de um produtor pequeno que cuida bem dos bichos, qual seria o problema?',
+    reactions: [
+      {
+        match: /\b(bezerro|filhote|separa|pintinho|macho|tritur|abate|descarta|morre)\b/,
+        reply: 'Na grande indústria isso acontece mesmo, e eu sou contra. Mas se for um vizinho com uma vaca ou galinha no quintal que não mata o animal nem tira o filhote, você ainda seria contra?',
+      },
+      {
+        match: /\b(excesso|producao|lucro|genetica|selecao|doenca|gasto)\b/,
+        reply: 'É verdade que essas raças foram mudadas pra produzir muito. Só que hoje essas galinhas já existem; não dá pra cuidar bem delas e aproveitar os ovos que elas botam todo dia?',
+      },
+    ],
     turns: [
       'Nem todo sítio funciona igual à grande indústria. Se a vaca vive solta e a galinha cisca no quintal, continuar chamando isso de exploração não parece exagero?',
       'Queijo e ovo estão na base da alimentação e da cultura de muita família simples. Cortar tudo isso de uma vez não dificulta ainda mais a vida de quem já ganha pouco?',
@@ -183,6 +258,16 @@ const DEVIL_TOPIC_THREADS = [
     family: 'C',
     match: /leao|leoes|cadeia alimentar|predador|tigre|lobo/,
     opener: 'Um leão mata a zebra todo dia e ninguém chama o leão de cruel porque faz parte da cadeia alimentar. Se a gente faz parte da mesma natureza, por que só nós estaríamos errados?',
+    reactions: [
+      {
+        match: /\b(escolha|mercado|supermercado|precisa|nao precisa|sobrevivencia|opcao|alternativa|racional)\b/,
+        reply: 'Entendi a diferença da escolha, só que ela cria um paradoxo: se o ato de matar é sempre errado, então a própria natureza vive fazendo algo ruim. Por que só a gente deveria carregar essa culpa?',
+      },
+      {
+        match: /\b(doenca|briga|violencia|canibalismo|filhote|estupro|selva)\b/,
+        reply: 'Certo, a natureza não é modelo de ética pra gente. Mas entre um leão caçando e uma pessoa comendo bife, o que te faz achar que a maioria das pessoas vai aceitar deixar de comer carne?',
+      },
+    ],
     turns: [
       'Mesmo que a gente tenha mais escolha, a cadeia alimentar existe em todo lugar. Por que o ser humano teria que sair de uma regra que vale para o resto dos animais?',
       'Se a questão é evitar dor a todo custo, então o comportamento do leão também seria ruim, só que inevitável. Você diria que seria melhor não existir predadores?',
@@ -194,6 +279,16 @@ const DEVIL_TOPIC_THREADS = [
     family: 'A',
     match: /planta|plantas|alface|cenoura|verdura|vegetal/,
     opener: 'Plantas também são seres vivos, reagem a cortes e liberam sinais quando são danificadas. Se tudo que é vivo busca sobreviver, por que matar alface e soja seria diferente de matar um boi?',
+    reactions: [
+      {
+        match: /\b(cerebro|nervo|sistema nervoso|sencien|dor|medo|consciencia|reacao)\b/,
+        reply: 'Tudo bem que plantas não têm cérebro igual ao nosso, mas elas reagem a dano e buscam luz e água. Como descartar de vez que exista outro tipo de sensibilidade que a gente ainda não mede direito?',
+      },
+      {
+        match: /\b(gado|boi|racao|soja|mais plantas|colheita|gasta mais|menos planta)\b/,
+        reply: 'Esse ponto sobre gastar mais ração com o gado faz sentido na conta da soja. Ainda assim, na colheita de verduras também morrem insetos e roedores; isso não quebra a ideia de evitar morte?',
+      },
+    ],
     turns: [
       'Mesmo sem ter cérebro igual ao nosso, como a gente tem certeza absoluta de que plantas não sentem nada do jeito delas? A ciência já descobriu coisas que antes ninguém achava possível.',
       'E tem mais: pra plantar soja, arroz e verdura em grande escala também morrem muitos insetos e animais na colheita. No fim, comer plantas também envolve morte, não?',
@@ -205,6 +300,16 @@ const DEVIL_TOPIC_THREADS = [
     family: 'D',
     match: /tradicao|cultura|churrasco|costume|familia|religiao/,
     opener: 'Comer carne não é só comida: é o churrasco de domingo, a receita da avó e a cultura de povos inteiros. Dizer que tudo isso é errado não desrespeita a história e as pessoas?',
+    reactions: [
+      {
+        match: /\b(mudou|muda|antigo|passado|escrav|injust|machuc|violencia|evolu)\b/,
+        reply: 'Sim, costumes injustos já mudaram no passado, mas ali havia consenso claro contra violência entre humanos. Com o churrasco de família a maioria não vê como crime; como mudar sem afastar as pessoas?',
+      },
+      {
+        match: /\b(espetinho|abacaxi|queijo|alternativa|reuniao|mesa|mesma coisa|junto|continuar)\b/,
+        reply: 'Dá pra fazer espetinho vegetal, claro, só que o sabor e a memória afetiva não são a mesma coisa pra quem cresceu com aquela receita. Não é pedir demais que todo mundo abra mão disso?',
+      },
+    ],
     turns: [
       'A gente não precisa jogar fora uma tradição inteira só porque tem quem critique. Dá muito bem pra manter o churrasco e respeitar quem quer fazer diferente, cada um no seu prato.',
       'Em várias regiões do Brasil a pecuária e os costumes ligados a ela sustentam cidades inteiras. Mudar isso não apagaria o jeito de viver de muita gente comum?',
@@ -216,6 +321,16 @@ const DEVIL_TOPIC_THREADS = [
     family: 'G',
     match: /proteina|saude|saudavel|b12|ferro|anemia|nutriente|dieta/,
     opener: 'Se a alimentação vegana fosse tão natural e completa pra gente, ninguém precisaria tomar suplemento de vitamina B12. Isso não mostra que o nosso corpo precisa mesmo de carne?',
+    reactions: [
+      {
+        match: /\b(bacteria|boi|gado|suplement|solo|animais recebem|recebe b12|racao)\b/,
+        reply: 'Interessante lembrar que a B12 vem de bactérias e que o gado confinado também suplementa. Mas na prática do dia a dia, não é muito mais fácil já vir no alimento pronto sem precisar lembrar de cápsula?',
+      },
+      {
+        match: /\b(feijao|arroz|lentilha|soja|grao|tofu|exame|medico|nutricionista)\b/,
+        reply: 'Feijão e soja ajudam, mas quem trabalha o dia inteiro raramente tem acompanhamento de nutricionista. Você não acha que o risco de comer mal é maior quando se tira um grupo inteiro de alimentos?',
+      },
+    ],
     turns: [
       'No dia a dia corrido, quase ninguém tem tempo de pesar grãos, combinar aminoácidos e fazer exame todo ano. Não é mais seguro comer um pouco de tudo pra não faltar nada?',
       'A gente vê bastante gente que tentou ficar vegana e acabou desistindo por fraqueza ou cansaço. Como você explica esses casos sem culpar só quem desistiu?',
@@ -227,6 +342,16 @@ const DEVIL_TOPIC_THREADS = [
     family: 'K',
     match: /nao muda nada|consumo individual|um so|boicote|mercado|sistema/,
     opener: 'Se eu parar de comer carne hoje, o mesmo número de bois continua sendo abatido e exportado pro exterior. Por que eu deveria me sacrificar se o meu prato não muda o sistema?',
+    reactions: [
+      {
+        match: /\b(voto|votar|reciclar|mercado|demanda|oferta|soma|somado|junto|todo mundo|milhoes)\b/,
+        reply: 'Quando milhões param ao mesmo tempo faz efeito mesmo, eu concordo. Mas enquanto só uma minoria para, o impacto individual não continua pequeno demais comparado a cobrar leis e imposto sobre indústria?',
+      },
+      {
+        match: /\b(exporta|empresa|governo|lei|politica|sistema|capitalismo)\b/,
+        reply: 'Justamente por depender tanto de política e exportação, eu sinto que a pressão individual no prato vira só culpa pessoal sem resolver o grosso do problema.',
+      },
+    ],
     turns: [
       'O problema real não está no consumidor comum, mas nas grandes empresas e nas políticas de governo. Não faz muito mais sentido cobrar leis em vez de ficar julgando o prato do vizinho?',
       'Mesmo que muita gente vire vegana aqui, sobra carne mais barata pra outro país comprar. No fim das contas, a demanda global não continua subindo?',
@@ -238,6 +363,16 @@ const DEVIL_TOPIC_THREADS = [
     family: 'J',
     match: /elitista|caro|cara|rico|pobre|preco|acesso/,
     opener: 'Fácil falar em ser vegano quando você tem mercado natural e dinheiro sobrando. Pra quem trabalha o dia inteiro e vive com o salário apertado, isso não é coisa de gente privilegiada?',
+    reactions: [
+      {
+        match: /\b(arroz|feijao|soja|legume|basico|mais barato|feira|grao|barato|pobre)\b/,
+        reply: 'Arroz e feijão são baratos, é verdade, mas quase ninguém quer comer só isso todo dia sem tempo pra preparar proteína de soja bem temperada. O que pesa não é só preço, é praticidade e rotina.',
+      },
+      {
+        match: /\b(produto pronto|processado|hamburguer|queijo vegano|imita|opcao|dentro da realidade)\b/,
+        reply: 'Se a ideia é fazer "o que dá dentro da realidade", então concordamos que não dá pra cobrar veganismo estrito de quem vive com pouco acesso ou grana curta?',
+      },
+    ],
     turns: [
       'Comer só arroz e feijão todo dia cansa e falta praticidade pra quem não tem tempo de cozinhar. Produtos prontos veganos custam o dobro ou o triplo da carne comum.',
       'Em bairros mais afastados ou cidades pequenas, quase não tem variedade de alimento vegetal acessível nem restaurante vegano. Como cobrar isso de todo mundo por igual?',
@@ -249,6 +384,16 @@ const DEVIL_TOPIC_THREADS = [
     family: 'A',
     match: /humanos valem mais|especismo|senciencia|inteligencia|superior/,
     opener: 'Eu não trato humanos e animais como iguais: a gente cria arte, ciência, leis e tem consciência do futuro. Se fosse pra salvar só um de um incêndio, qualquer pessoa salvaria o humano.',
+    reactions: [
+      {
+        match: /\b(bebe|deficiencia|idoso|inteligencia|nao raciocina|nao pensa|mesma regra|criterio)\b/,
+        reply: 'A diferença é que bebês e pessoas com deficiência fazem parte da nossa espécie e das nossas famílias. Não faz sentido proteger primeiro quem é da nossa comunidade humana?',
+      },
+      {
+        match: /\b(incendio|emergencia|extremo|salvar|nao precisa|nao e igual|dor|sofrimento|nao comer)\b/,
+        reply: 'Eu concordo que salvar num incêndio é caso extremo e comer no almoço é diferente. Mesmo assim, você acha que a vida de um boi tem o mesmo peso moral que a de uma pessoa?',
+      },
+    ],
     turns: [
       'Todo mundo prioriza a própria família e a própria espécie na prática. Não é normal a gente se importar primeiro com os humanos e só depois com os outros bichos?',
       'Onde você traçaria a linha então? Se todo ser que sente merece proteção igual, a gente não deveria parar até de matar mosquito ou formiga?',
@@ -260,6 +405,16 @@ const DEVIL_TOPIC_THREADS = [
     family: 'I',
     match: /teste|testes|ciencia|remedio|vacina|medicina|laboratorio/,
     opener: 'Quase toda vacina e remédio que salva vidas hoje passou por testes em animais. Se um dia alguém da sua família precisar de uma cura, você abriria mão dela por causa disso?',
+    reactions: [
+      {
+        match: /\b(metodo|alternativ|computador|in vitro|sem animal|tecnologia|prato|comida|necessidade)\b/,
+        reply: 'Eu também torço pelos métodos sem animais, mas eles ainda não dão conta de tudo no corpo inteiro. E se eu aceitar a diferença entre remédio e comida, onde fica o limite pra uma doença grave?',
+      },
+      {
+        match: /\b(nao e igual|emergencia|extremo|salvar|humano|familia|tomaria)\b/,
+        reply: 'Se você mesmo admite que usaria o remédio numa emergência, então a gente concorda que em casos de vida ou morte existe exceção real?',
+      },
+    ],
     turns: [
       'Ainda não existem métodos de computador que substituam um organismo vivo inteiro em todas as doenças. Parar os testes agora não significaria atrasar curas importantes?',
       'Entre arriscar a vida de um humano e testar um tratamento novo antes em um camundongo, a maioria das pessoas escolhe salvar o humano. Por que isso seria injusto?',
@@ -775,16 +930,34 @@ export function isUserDefendingVegan({ topic, userStance, geminiStance }) {
   return /\b(vegano|antiespecista|a favor dos animais)\b/.test(userNorm);
 }
 
-function detectFallacy(userMessage) {
-  const raw = String(userMessage || '');
-  for (const det of FALLACY_DETECTORS) {
-    if (det.pattern.test(raw)) {
-      return {
-        id: det.id,
-        label: det.label,
-        explanation: det.explanation,
-        counter: det.counter,
-      };
+function detectFallacy(userMessage, { isUserDefendingVegan: defendingVegan = false } = {}) {
+  const raw = String(userMessage || '').trim();
+  if (!raw) return null;
+  const clauses = raw
+    .split(/[.!?;]+|,\s+(?=(?:mas|porem|porém|entretanto|contudo|so|só|e)\b)/i)
+    .map((c) => c.trim())
+    .filter((c) => c.length >= 6);
+  const targets = clauses.length > 0 ? clauses : [raw];
+
+  for (const clause of targets) {
+    const normClause = normalizeText(clause);
+    if (!normClause || FALLACY_NEGATION_RE.test(normClause)) continue;
+    // Ignora perguntas puramente hipotéticas ou críticas que apenas repetem a fala da IA.
+    if (/\?\s*$/.test(clause) && /^(?:se |por que |mas como |o que |como assim |voce |vc )/.test(normClause)) {
+      continue;
+    }
+
+    for (const det of FALLACY_DETECTORS) {
+      if (defendingVegan && det.skipWhenDefendingVegan) continue;
+      if (det.pattern.test(clause)) {
+        return {
+          id: det.id,
+          label: det.label,
+          explanation: det.explanation,
+          counter: det.counter,
+          matchedClause: clampString(clause, 100),
+        };
+      }
     }
   }
   return null;
@@ -809,14 +982,22 @@ function trimToConciseReply(rawText, maxChars = 340) {
   return `${(lastSpace > 80 ? cut.slice(0, lastSpace) : cut).trim()}...`;
 }
 
-function detectConceptRebuttal(userMessage) {
+function detectMatchingConceptRebuttals(userMessage) {
   const raw = String(userMessage || '');
+  const matches = [];
   for (const item of CONCEPT_REBUTTALS) {
-    if (item.pattern.test(raw)) {
-      return item;
+    const m = raw.match(item.pattern);
+    if (m) {
+      matches.push({ item, matchLen: (m[0] || '').length });
     }
   }
-  return null;
+  return matches
+    .sort((a, b) => b.matchLen - a.matchLen)
+    .map((x) => x.item);
+}
+
+function detectConceptRebuttal(userMessage) {
+  return detectMatchingConceptRebuttals(userMessage)[0] || null;
 }
 
 function isNaturalPlainAnswer(rawText) {
@@ -977,9 +1158,9 @@ export function retrieveForTurn({
   const devil = isUserDefendingVegan({ topic, userStance, geminiStance });
   const msgKws = extractKeywords(userMessage);
   const topicKws = extractKeywords(`${topic} ${userStance} ${geminiStance}`);
-  const detectedFallacy = detectFallacy(userMessage);
-
-  const conceptHit = detectConceptRebuttal(userMessage);
+  const detectedFallacy = detectFallacy(userMessage, { isUserDefendingVegan: devil });
+  const conceptMatches = detectMatchingConceptRebuttals(userMessage);
+  const conceptHit = conceptMatches[0] || null;
 
   const isMetaConfusion = detectMetaConfusion(userMessage);
   const devilThread = devil ? matchDevilThread(topic) : null;
@@ -1110,8 +1291,13 @@ export function retrieveForTurn({
     const userNorm = normalizeText(userMessage);
     const devilCandidates = [];
     if (devilThread) {
-      if (devilThread.antiespecismoReply && /\b(antiespecis|especis|defesa animal)\b/.test(userNorm)) {
-        devilCandidates.push(devilThread.antiespecismoReply);
+      // 1º: reage DIRETAMENTE ao ponto específico que o usuário acabou de levantar.
+      if (Array.isArray(devilThread.reactions)) {
+        for (const reaction of devilThread.reactions) {
+          if (reaction.match.test(userNorm)) {
+            devilCandidates.push(reaction.reply);
+          }
+        }
       }
       devilCandidates.push(...devilThread.turns);
     }
@@ -1154,8 +1340,8 @@ export function retrieveForTurn({
     }
   } else {
     const coreCandidates = [];
-    if (conceptHit) {
-      coreCandidates.push(conceptHit.reply, ...(conceptHit.alts || []));
+    for (const hit of conceptMatches) {
+      coreCandidates.push(hit.reply, ...(hit.alts || []));
     }
     if (detectedFallacy) {
       coreCandidates.push(detectedFallacy.counter);
@@ -1201,7 +1387,19 @@ export function retrieveForTurn({
   };
 }
 
-export function computeLocalMomentum({ transcript = [], detectedFallacy = null, matchedCount = 0 }) {
+const EVIDENCE_SIGNAL_RE = /\b(exemplo|pesquisa|estudo|dado|estat[ií]stica|ci[eê]ncia|b12|prote[ií]na|ferro|custo|mercado|por cento|%|vacina|feij[aã]o|arroz|soja|ra[cç][aã]o|senci[eê]ncia|sofrimento|ecossistema|alternativa|cachorro|beb[eê]|crian[cç]a|antiespecis)\b/i;
+const LOGIC_SIGNAL_RE = /\b(porque|pois|portanto|logo|se .* ent[aã]o|crit[eé]rio|coer[eê]ncia|senci[eê]ncia|imparcial|diferente de|n[aã]o quer dizer|mesma regra|por isso|por outro lado)\b/i;
+const OVERCLAIM_RE = /\b(todo mundo que come|todos que comem|cura tudo|100% f[aá]cil|cem por cento f[aá]cil|sempre|nunca|[oó]bvio|claro que|ningu[eé]m precisa de nada|assassino)\b/i;
+const RUDE_RE = /\b(burro|idiota|chato|bobagem|rid[ií]culo|imbecil|est[uú]pido)\b/i;
+
+export function computeLocalMomentum({
+  topic = '',
+  userStance = '',
+  geminiStance = '',
+  transcript = [],
+  detectedFallacy = null,
+  matchedCount = 0,
+}) {
   const userRows = transcript.filter((r) => r.speaker === 'YOU');
   if (userRows.length === 0) {
     return {
@@ -1211,6 +1409,10 @@ export function computeLocalMomentum({ transcript = [], detectedFallacy = null, 
     };
   }
 
+  const defendingVegan = Boolean(topic || userStance || geminiStance)
+    ? isUserDefendingVegan({ topic, userStance, geminiStance })
+    : false;
+
   let score = 50;
   let fallacyHits = 0;
   let strongSignals = 0;
@@ -1218,16 +1420,17 @@ export function computeLocalMomentum({ transcript = [], detectedFallacy = null, 
   for (const row of userRows) {
     const text = row.text;
     const words = text.split(/\s+/).filter(Boolean).length;
-    if (words >= 8 && words <= 60) score += 2;
-    if (/\b(porque|pois|logo|portanto|exemplo|estudo|dados|criterio|coerenc|sencien|imparcial|alternativa)\b/i.test(text)) {
-      score += 3;
+    if (detectMetaConfusion(text)) continue;
+    if (words >= 8 && words <= 60) score += 3;
+    if (LOGIC_SIGNAL_RE.test(text) || EVIDENCE_SIGNAL_RE.test(text)) {
+      score += 4;
       strongSignals += 1;
     }
-    if (detectFallacy(text)) {
-      score -= 5;
+    if (detectFallacy(text, { isUserDefendingVegan: defendingVegan })) {
+      score -= 6;
       fallacyHits += 1;
     }
-    if (/\b(sempre|nunca|todo mundo|obvio|claro que)\b/i.test(text)) {
+    if (OVERCLAIM_RE.test(text)) {
       score -= 2;
     }
   }
@@ -1242,11 +1445,11 @@ export function computeLocalMomentum({ transcript = [], detectedFallacy = null, 
   if (detectedFallacy) {
     reason = `Cuidado: ${detectedFallacy.label.toLowerCase()}`;
   } else if (leader === 'USER' && strongSignals > 0) {
-    reason = 'Você argumentou bem e com clareza';
+    reason = 'Você respondeu com clareza e bons pontos';
   } else if (leader === 'GEMINI' && fallacyHits > 0) {
-    reason = 'A IA encontrou uma falha no argumento';
+    reason = 'Vale reforçar a lógica nesse ponto';
   } else if (leader === 'GEMINI') {
-    reason = 'IA manteve argumentos mais simples e fortes';
+    reason = 'Tente responder direto ao ponto levantado';
   } else {
     reason = 'Troca firme e equilibrada entre os lados';
   }
@@ -1267,74 +1470,133 @@ export function buildLocalVerdict({ topic, userStance, geminiStance, transcript 
   }
 
   const devil = isUserDefendingVegan({ topic, userStance, geminiStance });
+  const devilThread = devil ? matchDevilThread(topic) : null;
   const cracks = [];
   let userLogic = 62;
   let userEvidence = 56;
   let userPersuasion = 64;
-  let userComposure = 74;
+  let userComposure = 76;
 
-  let gemLogic = 78;
-  let gemEvidence = 74;
-  let gemPersuasion = 75;
-  let gemComposure = 82;
+  // A nota da IA parte de um patamar justo e cai se houve confusão ou resposta desconexa.
+  let gemLogic = 70;
+  let gemEvidence = 68;
+  let gemPersuasion = 68;
+  let gemComposure = 78;
 
   const seenFallacies = new Set();
+  let substantiveTurns = 0;
+  let confusionTurns = 0;
+  let evidenceHits = 0;
+  let logicHits = 0;
 
   for (const row of userRows) {
-    const words = row.text.trim().split(/\s+/).length;
-    const hit = detectFallacy(row.text);
+    const cleanText = row.text.trim();
+    const words = cleanText.split(/\s+/).filter(Boolean).length;
+    const isConfusion = detectMetaConfusion(cleanText);
+    const hit = detectFallacy(cleanText, { isUserDefendingVegan: devil });
+    const ts = Math.max(0, Math.min(durationSec, Math.round(row.timestampSec || 0)));
 
-    if (/\b(porque|pois|portanto|logo|se .* entao|crit[eé]rio|coer[eê]ncia|senci[eê]ncia|imparcial)\b/i.test(row.text)) {
-      userLogic += 5;
-      userPersuasion += 3;
+    if (isConfusion) {
+      confusionTurns += 1;
+      gemPersuasion -= 6;
+      gemLogic -= 4;
+      continue;
     }
-    if (/\b(exemplo|pesquisa|estudo|dado|estat[ií]stica|b12|prote[ií]na|custo|mercado|por cento|%)\b/i.test(row.text)) {
-      userEvidence += 7;
+
+    substantiveTurns += 1;
+    const hasLogic = LOGIC_SIGNAL_RE.test(cleanText);
+    const hasEvidence = EVIDENCE_SIGNAL_RE.test(cleanText);
+
+    if (hasLogic) {
+      userLogic += 6;
+      userPersuasion += 4;
+      logicHits += 1;
+    }
+    if (hasEvidence) {
+      userEvidence += 8;
+      evidenceHits += 1;
     }
     if (words >= 10) {
-      userPersuasion += 3;
+      userPersuasion += 4;
+      userLogic += 2;
+    } else if (words < 5) {
+      userEvidence -= 4;
+      userPersuasion -= 3;
+      if (cracks.length < 3) {
+        cracks.push({
+          timestampSec: ts,
+          moment: sanitizeNoEmDash(clampString(`A fala "${cleanText}" ficou curta demais para sustentar sua posição.`, 220)),
+          counter: devil
+            ? 'Explique em uma frase o motivo prático ou ético do seu ponto para não deixar espaço para o crítico desviar.'
+            : 'Desenvolva seu argumento com um exemplo concreto do dia a dia em vez de responder só em poucas palavras.',
+        });
+      }
     }
-    if (words < 5) {
-      userEvidence -= 3;
-    }
-    if (/\b(burro|idiota|chato|bobagem|ridiculo)\b/i.test(row.text)) {
-      userComposure -= 10;
-    } else if (row.text.includes('?')) {
+
+    if (RUDE_RE.test(cleanText)) {
+      userComposure -= 12;
+      if (cracks.length < 3) {
+        cracks.push({
+          timestampSec: ts,
+          moment: sanitizeNoEmDash(clampString(`No trecho "${cleanText}", o tom acabou soando agressivo.`, 220)),
+          counter: 'Ataque sempre a ideia e não a pessoa; manter a calma convence bem mais em qualquer conversa real.',
+        });
+      }
+    } else if (OVERCLAIM_RE.test(cleanText) && cracks.length < 3) {
+      userLogic -= 3;
+      cracks.push({
+        timestampSec: ts,
+        moment: sanitizeNoEmDash(clampString(`No trecho "${cleanText}", a afirmação ficou absoluta demais.`, 220)),
+        counter: 'Evite exageros como "sempre", "nunca" ou "todo mundo"; argumentos mais moderados são bem mais difíceis de rebater.',
+      });
+    } else if (cleanText.includes('?')) {
       userPersuasion += 3;
     }
 
     if (hit && !seenFallacies.has(hit.id)) {
       seenFallacies.add(hit.id);
-      userLogic -= 7;
-      const retrieved = retrieveForTurn({
-        topic,
-        userStance,
-        geminiStance,
-        userMessage: row.text,
-      });
+      userLogic -= 8;
+      const quoted = hit.matchedClause || cleanText;
       cracks.push({
-        timestampSec: Math.max(0, Math.min(durationSec, Math.round(row.timestampSec || 0))),
-        moment: sanitizeNoEmDash(clampString(`Você caiu na ideia de "${hit.label.toLowerCase()}": ${hit.explanation}`, 220)),
+        timestampSec: ts,
+        moment: sanitizeNoEmDash(clampString(`No trecho "${quoted}", apareceu "${hit.label.toLowerCase()}": ${hit.explanation}`, 230)),
         counter: sanitizeNoEmDash(clampString(hit.counter, 220)),
       });
     }
   }
 
-  if (cracks.length === 0 && userRows.length > 0) {
-    const sample = userRows[userRows.length - 1];
-    cracks.push({
-      timestampSec: Math.max(0, Math.min(durationSec, Math.round(sample.timestampSec || 0))),
-      moment: 'Faltou deixar claro qual regra você usaria para decidir o que é justo ou não.',
-      counter: 'Tente explicar seu ponto usando um exemplo do dia a dia, como um cachorro ou uma situação parecida com humanos.',
-    });
+  if (substantiveTurns >= 2) {
+    userComposure += 5;
+    userPersuasion += 3;
+  }
+  if (substantiveTurns === 0) {
+    userLogic -= 12;
+    userEvidence -= 14;
+    userPersuasion -= 12;
   }
 
-  if (userRows.length >= 3) {
-    userComposure += 6;
-    userPersuasion += 4;
+  // Só cria um ponto de melhoria genérico se não houver falhas específicas já apontadas.
+  if (cracks.length === 0) {
+    const sample = userRows.find((r) => !detectMetaConfusion(r.text)) || userRows[userRows.length - 1];
+    const ts = Math.max(0, Math.min(durationSec, Math.round(sample.timestampSec || 0)));
+    if (devil) {
+      cracks.push({
+        timestampSec: ts,
+        moment: sanitizeNoEmDash(clampString(`No trecho "${sample.text.trim()}", você segurou bem o ponto, mas ainda dá pra ficar mais concreto.`, 220)),
+        counter: devilThread
+          ? `Para fechar melhor sobre "${topic}", conecte a capacidade de sentir dor com uma saída prática e realista no dia a dia.`
+          : 'Tente antecipar a próxima objeção do crítico com um exemplo curto de comparação que todo mundo entende.',
+      });
+    } else {
+      cracks.push({
+        timestampSec: ts,
+        moment: sanitizeNoEmDash(clampString(`No trecho "${sample.text.trim()}", faltou deixar mais claro qual critério separa o que é justo ou não.`, 220)),
+        counter: 'Teste sua regra com uma pergunta simples: você aceitaria esse mesmo motivo se o afetado fosse um cachorro?',
+      });
+    }
   }
 
-  const clamp = (n) => Math.max(35, Math.min(95, Math.round(n)));
+  const clamp = (n) => Math.max(30, Math.min(95, Math.round(n)));
   const uL = clamp(userLogic);
   const uE = clamp(userEvidence);
   const uP = clamp(userPersuasion);
@@ -1347,24 +1609,42 @@ export function buildLocalVerdict({ topic, userStance, geminiStance, transcript 
   const userAvg = (uL + uE + uP + uC) / 4;
   const gemAvg = (gL + gE + gP + gC) / 4;
   const diff = userAvg - gemAvg;
-  const winner = diff >= 3 ? 'USER' : diff <= -3 ? 'GEMINI' : 'DRAW';
+  const winner =
+    confusionTurns > 0 && substantiveTurns <= 1
+      ? 'DRAW'
+      : diff >= 3
+        ? 'USER'
+        : diff <= -3
+          ? 'GEMINI'
+          : 'DRAW';
 
   const headline =
-    winner === 'USER'
-      ? 'Você mandou muito bem!'
-      : winner === 'GEMINI'
-        ? 'A IA levou a melhor'
-        : 'Empate bem disputado';
+    confusionTurns >= 2
+      ? 'Rodada confusa, vale tentar de novo'
+      : winner === 'USER'
+        ? 'Você argumentou melhor!'
+        : winner === 'GEMINI'
+          ? 'A IA teve vantagem desta vez'
+          : 'Empate equilibrado';
+
+  const fallacySummary =
+    seenFallacies.size > 0
+      ? `foram apontados ${seenFallacies.size} pontos de atenção na lógica`
+      : 'não houve falácias claras nas suas falas';
 
   const ruling =
-    winner === 'USER'
-      ? `Você fez ${userRows.length} falas firmes sobre "${topic}" e conseguiu se explicar de forma clara, sem cair em armadilhas comuns. Vale tentar o outro lado na próxima rodada.`
-      : winner === 'GEMINI'
-        ? `Nas ${userRows.length} trocas sobre "${topic}", a IA manteve respostas simples e diretas e apontou ${cracks.length > 0 ? 'algumas falhas no raciocínio' : 'falta de exemplos concretos'}. Na revanche, vale trazer exemplos mais práticos.`
-        : `Os dois lados deram boas respostas em ${userRows.length} trocas sobre "${topic}". A conversa ficou bem equilibrada e dá pra aprofundar ainda mais na próxima rodada.`;
+    confusionTurns >= 2
+      ? `Houve ${confusionTurns} momentos em que a conversa ficou confusa sobre "${topic}". Na próxima rodada, vale focar direto nas perguntas centrais do tema.`
+      : winner === 'USER'
+        ? `Você fez ${substantiveTurns} falas diretas sobre "${topic}", trouxe ${evidenceHits > 0 ? 'exemplos concretos' : 'boa coerência'} e ${fallacySummary}. ${devil ? 'Defendeu bem os animais frente às objeções do crítico.' : 'Sustentou seu ponto com firmeza.'}`
+        : winner === 'GEMINI'
+          ? `Nas ${substantiveTurns} falas sobre "${topic}", ${fallacySummary}, e faltou mais exemplo concreto para virar a rodada. Veja abaixo os trechos exatos para fortalecer na revanche.`
+          : `Os dois lados fizeram uma troca equilibrada em "${topic}": ${fallacySummary} e houve ${evidenceHits} ${evidenceHits === 1 ? 'fala com exemplo ou referência prática' : 'falas com exemplos ou referências práticas'}. Uma resposta mais direta no trecho final pode desempatar na próxima.`;
 
-  // Seleciona a troca mais longa/intensa para o cartão final.
-  const bestUser = [...userRows].sort((a, b) => b.text.length - a.text.length)[0];
+  // Escolhe a fala mais substantiva (ignorando "não entendi nada" quando houver argumento real).
+  const candidateUsers = userRows.filter((r) => !detectMetaConfusion(r.text));
+  const poolForSpicy = candidateUsers.length > 0 ? candidateUsers : userRows;
+  const bestUser = [...poolForSpicy].sort((a, b) => b.text.length - a.text.length)[0];
   const userIdxInTranscript = transcript.indexOf(bestUser);
   const pairedGemini =
     transcript.slice(userIdxInTranscript + 1).find((r) => r.speaker === 'GEMINI') ||
@@ -1379,21 +1659,23 @@ export function buildLocalVerdict({ topic, userStance, geminiStance, transcript 
     ),
     userQuote: sanitizeNoEmDash(clampString(bestUser?.text || 'Argumento registrado.', 160)),
     geminiQuote: sanitizeNoEmDash(clampString(pairedGemini?.text || 'Réplica registrada pela base.', 160)),
-    caption: 'A troca mais intensa desta rodada de 1:45.',
+    caption: 'A troca mais forte desta rodada de 1:45.',
   };
 
   const talkingPoints = devil
     ? [
-        'Só porque algo acontece há muito tempo não quer dizer que deve continuar assim.',
-        'Responda primeiro ao melhor ponto de quem discorda, sem atacar a pessoa.',
-        'Evite exagerar números ou prometer que ser vegano resolve tudo.',
-        'Volte sempre ao ponto principal: animais sentem dor e dá pra evitar isso.',
+        `Ao falar de "${topic}", reconheça primeiro a dúvida real de quem discorda antes de rebater.`,
+        'Volte sempre ao ponto central: animais sentem dor e merece cuidado quem pode ser poupado.',
+        'Evite exageros ou respostas absolutas; exemplos pequenos e realistas convencem bem mais.',
+        logicHits > 0
+          ? 'Continue usando comparações claras e explicando o porquê de cada ponto.'
+          : 'Tente explicar sempre com um "porque" simples e um exemplo do cotidiano.',
       ]
     : [
-        'Conseguir fazer algo não é o mesmo que precisar fazer quando existe outra opção.',
-        'Pergunte se o argumento não se apoia só em natureza, costume ou tudo ou nada.',
-        'Faça o teste simples: você aceitaria essa mesma regra se fosse com um cachorro?',
-        'Use exemplos reais do dia a dia em vez de dizer "sempre" ou "todo mundo".',
+        `Em "${topic}", separe o que sempre foi feito do que realmente faz sentido continuar fazendo hoje.`,
+        'Compare se a mesma justificativa serviria em uma situação com humanos ou cachorros.',
+        'Evite frases absolutas como "sempre" ou "todo mundo"; argumentos específicos são mais fortes.',
+        'Responda diretamente à última pergunta antes de abrir um novo assunto.',
       ];
 
   return {
@@ -1407,29 +1689,34 @@ export function buildLocalVerdict({ topic, userStance, geminiStance, transcript 
         geminiScore: gL,
         note:
           seenFallacies.size > 0
-            ? `Foram sinalizados ${seenFallacies.size} pontos de atenção argumentativa.`
-            : 'Boa coerência interna ao longo das suas respostas.',
+            ? `Foram encontrados ${seenFallacies.size} pontos de atenção citados abaixo.`
+            : logicHits > 0
+              ? 'Suas falas mantiveram boa coerência sem falácias detectadas.'
+              : 'Sem falácias claras, mas dá pra deixar o raciocínio mais explícito.',
       },
       {
         dimension: 'Evidência',
         userScore: uE,
         geminiScore: gE,
         note:
-          uE >= 65
-            ? 'Você trouxe exemplos ou referências concretas.'
-            : 'Acrescente dados ou exemplos práticos para fortalecer a tese.',
+          evidenceHits > 0
+            ? `Você trouxe ${evidenceHits} ponto(s) concreto(s) ou exemplo(s).`
+            : 'Acrescente um exemplo prático ou dado simples para ganhar força.',
       },
       {
         dimension: 'Persuasão',
         userScore: uP,
         geminiScore: gP,
-        note: 'Equilíbrio entre clareza, objetividade e perguntas de retorno.',
+        note:
+          confusionTurns > 0
+            ? 'Parte da conversa se perdeu; manter o foco no tema ajuda a convencer.'
+            : 'Clareza e objetividade nas respostas durante a rodada.',
       },
       {
         dimension: 'Firmeza',
         userScore: uC,
         geminiScore: gC,
-        note: `Sustentou o debate em ${userRows.length} falas dentro de 1:45.`,
+        note: `Participou com ${substantiveTurns} fala(s) argumentativa(s) em 1:45.`,
       },
     ],
     cracks: cracks.slice(0, 3),
