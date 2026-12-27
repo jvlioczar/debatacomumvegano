@@ -363,6 +363,7 @@ export function buildHybridTurnSystemInstruction({ isDevilAdvocate = false } = {
     '- Use 2 a 3 frases curtas (máximo ~55 palavras). Use exemplos comuns do cotidiano (remédio, cachorro, vacina, prato de comida, supermercado).',
     '- Termine com uma pergunta curta e direta (ou uma frase forte de fecho se faltarem menos de 25 segundos).',
     '- Nunca repita o mesmo argumento, exemplo ou pergunta que já apareceu no histórico recente. Se o usuário disser que "o limite é a lei", que "não vai mudar" ou que "não se importa", mostre em palavras simples que isso é relativismo e se derruba sozinho: se cada um inventar sua própria regra ou ignorar a vítima, a sociedade fica sem base nenhuma para condenar violência ou mudar leis injustas.',
+    '- Se o usuário mandar algo sem sentido, letras aleatórias (como "hdasudhasu", "asdfg") ou falha de transcrição, diga de forma educada e direta que não compreendeu o argumento e peça para repetir com outras palavras.',
     '- Nunca insulte, nunca dê sermão, nunca use listas, nunca cite URLs, nunca use travessões (—) nem argumentos ruins da lista "Evite".',
   ].join('\n');
 }

@@ -493,17 +493,19 @@ const CONCEPT_REBUTTALS = [
   {
     id: 'relativismo-moral',
     pattern: /\b(moral [eé] relativa|relativ[oa]|quem disse o que [eé] certo|cada um tem sua verdade|n[aã]o existe certo ou errado|subjetiv[oa])\b/i,
-    reply: 'Se cada um inventasse o que é certo ou errado, a sociedade não teria base nenhuma para condenar violência ou roubo. Esse argumento se derruba sozinho assim que a vítima vira alguém de perto.',
+    reply: 'Quase ninguém acredita que a moral é relativa na prática: você não acharia que um assalto é errado só na opinião de quem foi assaltado. Preferir sorvete de chocolate é gosto; fazer alguém sofrer não é.',
     alts: [
+      'Se cada um inventasse o que é certo ou errado, a sociedade não teria base nenhuma para condenar violência ou roubo. Esse argumento se derruba sozinho assim que a vítima vira alguém de perto.',
       'Essa ideia cai em contradição: quando alguém afirma que "cada um tem sua verdade", está querendo que todo mundo aceite essa regra. Na prática, ninguém aplica isso quando sofre um dano.',
       'Repara numa coisa: quase todo mundo diz que é relativo quando fala de animais, mas defende regras firmes quando fala de humanos ou cachorros. Por que mudar a régua justo aí?',
     ],
   },
   {
     id: 'indiferenca-nao-mudar',
-    pattern: /\b(n[aã]o me importo|n[aã]o ligo|t[oô] nem a[ií]|n[aã]o vou mudar|tanto faz|n[aã]o quero saber|problema deles|n[aã]o [eé] problema meu)\b/i,
+    pattern: /\b(n[aã]o me importo|n[aã]o ligo|t[oô] nem a[ií]|n[aã]o vou mudar|tanto faz|n[aã]o quero saber|problema deles|n[aã]o [eé] problema meu|sei que [eé] errado)\b/i,
     reply: 'Dizer "não me importo" ou "não vou mudar" não resolve a lógica, só recusa olhar pro problema. Se isso fosse desculpa válida, qualquer violência estaria liberada pra quem simplesmente não liga.',
     alts: [
+      'A distância entre saber que algo é errado e mudar o hábito é humana, mas não precisa ser permanente. Dá pra começar pequeno; o que mais dificulta pra você hoje?',
       'Essa é uma forma de relativismo pela indiferença: se valesse dizer "não me importo" para tudo, a sociedade não teria nenhuma base para defender direitos de ninguém.',
       'Se alguém usasse "não vou mudar e pronto" para justificar algo ruim contra você, você aceitaria isso como argumento justo?',
     ],
@@ -887,6 +889,81 @@ function detectMetaConfusion(userMessage) {
   return /\b(nao entendi|nao compreendi|o que isso tem a ver|que isso tem a ver|nada a ver com|mudou de assunto|fugiu do tema|ta falando do que|esta falando do que|nao faz sentido o que|explica melhor|como assim|perdido|perdida|confuso|confusa)\b/.test(norm);
 }
 
+const KNOWN_SHORT_TOKENS = new Set([
+  'sim', 'nao', 'ok', 'okk', 'vc', 'pq', 'tb', 'ta', 'eh', 'ou', 'em', 'de',
+  'da', 'do', 'no', 'na', 'se', 'ja', 'eu', 'tu', 'ele', 'ela', 'nos', 'vos',
+  'boi', 'cao', 'sol', 'sal', 'ovo', 'dor', 'lei', 'mal', 'bem', 'ser', 'ver',
+  'ter', 'dar', 'ir', 'vir', 'paz', 'uso', 'fim', 'dia', 'vez', 'sol', 'mar',
+  'ar', 'fe', 'so', 'b12', 'ong', 'onu', 'cpf', 'tcc', 'kg', 'mg', 'ml', 'ph',
+]);
+
+const KEYBOARD_SMASH_SUBSTR_RE = /(asdf|sdfg|dfgh|fghj|ghjk|hjkl|jklc|lkjh|kjhg|jhgf|hgfd|gfds|fdsa|qwer|wert|erty|rtyu|tyui|yuio|uiop|zxcv|xcvb|cvbn|vbnm|dhas|hasu|suah|huas|ashu|udha|hsau|ahsu|hsua|ushd|sdha|dhsu|uash|kask|sjak|jsak|skaj|dask|ksda|blabla)/;
+const RARE_PT_BIGRAMS_RE = /(hd|dh|hs|fj|jf|kj|jk|gk|fg|gf|hj|jh|dk|kd|fk|kf|sj|js|zk|kz|xv|vx|cf|fc|hx|xh|qh|hq|wx|xw|qz|zq|kz)/g;
+
+function isGibberishToken(tok) {
+  if (!tok) return true;
+  if (KNOWN_SHORT_TOKENS.has(tok)) return false;
+  if (/^\d+$/.test(tok)) return true;
+  // Mesmo caractere repetido 4+ vezes (ex: "aaaa", "hhhhh", "kkkk")
+  if (/(.)\1{3,}/.test(tok)) return true;
+  // Risada / smash repetitivo puro (ex: "ksksks", "hahaha", "rsrsrs", "asdasd")
+  if (/^([a-z]{2,3})\1{1,}$/.test(tok) && tok.length >= 6) return true;
+  if (/^(k|s|h|r|j|a|u|e){4,}$/.test(tok) && !/(casa|assa|ssas)/.test(tok)) return true;
+  // Sequências de teclado ou embaraço aleatório tipo "hdasudhasu"
+  if (tok.length >= 5 && KEYBOARD_SMASH_SUBSTR_RE.test(tok)) return true;
+  // Sem vogais em palavra de 4+ letras (ex: "sdfg", "xkcd", "ptbr")
+  if (tok.length >= 4 && !/[aeiou]/.test(tok)) return true;
+  // Consoantes demais seguidas sem vogal (4+ seguidas que não são grupo comum)
+  if (tok.length >= 5 && /[bcdfghjklmnpqrstvwxyz]{4,}/.test(tok.replace(/(nstr|rstr|nscr|rscr|xtr|str|spr|ntr|ndr|mbr|mpr|ngr|nch|lch|rch|sch)/g, 'a'))) {
+    return true;
+  }
+  // Muitos bigramas improváveis em português na mesma palavra
+  if (tok.length >= 6) {
+    const rareMatches = tok.match(RARE_PT_BIGRAMS_RE) || [];
+    if (rareMatches.length >= 2) return true;
+    const vowels = (tok.match(/[aeiou]/g) || []).length;
+    if (vowels / tok.length < 0.22) return true;
+  }
+  return false;
+}
+
+export function detectGibberish(userMessage) {
+  const raw = String(userMessage ?? '').trim();
+  if (!raw) return true;
+  const norm = normalizeText(raw);
+  // Só pontuação / símbolos / emojis
+  if (!norm) return true;
+  // Qualquer repetição absurda no meio da mensagem ("aaaaaa", "dddddd")
+  if (/(.)\1{4,}/.test(norm.replace(/\s+/g, ''))) return true;
+  const tokens = norm.split(' ').filter(Boolean);
+  if (tokens.length === 0) return true;
+  // Mensagem de 1 caractere que não seja número útil
+  if (tokens.length === 1 && tokens[0].length <= 1) return true;
+
+  let gibberishCount = 0;
+  let validCount = 0;
+  for (const tok of tokens) {
+    if (isGibberishToken(tok)) {
+      gibberishCount += 1;
+    } else if (tok.length >= 2 || tok === 'e' || tok === 'a' || tok === 'o') {
+      validCount += 1;
+    }
+  }
+
+  // Se não sobrou nenhuma palavra válida em português, é sem sentido.
+  if (validCount === 0 && gibberishCount > 0) return true;
+  // Se a grande maioria dos tokens for teclado batido.
+  if (tokens.length >= 2 && gibberishCount / tokens.length >= 0.65) return true;
+  return false;
+}
+
+const UNINTELLIGIBLE_REPLIES = [
+  'Não compreendi o seu argumento. Pode explicar com outras palavras o que você quis dizer?',
+  'Não entendi essa mensagem. Escreve ou fala de novo o seu ponto para a gente continuar o debate.',
+  'Ficou confuso aqui, não consegui compreender o argumento. Qual é a sua ideia sobre o tema?',
+  'Acho que houve algum erro de digitação ou de áudio, não compreendi. Tenta mandar de novo de forma simples.',
+];
+
 function scoreNormalized(haystack, directKws, expandedKws, isQuestionField = false) {
   let score = 0;
   const boost = isQuestionField ? 1.5 : 1;
@@ -1156,6 +1233,30 @@ export function retrieveForTurn({
 }) {
   const usedSet = new Set(Array.isArray(usedKeys) ? usedKeys : []);
   const devil = isUserDefendingVegan({ topic, userStance, geminiStance });
+  const isGibberish = detectGibberish(userMessage);
+  if (isGibberish) {
+    const priorAiTextsNorm = transcript
+      .filter((t) => t.speaker === 'GEMINI')
+      .map((t) => normalizeText(t.text))
+      .filter(Boolean);
+    const seed = transcript.length + String(userMessage || '').length;
+    const reply =
+      pickUnusedVariant(UNINTELLIGIBLE_REPLIES, priorAiTextsNorm, seed) ||
+      UNINTELLIGIBLE_REPLIES[0];
+    return {
+      matchedArgs: [],
+      bestEntry: null,
+      matchedFallacies: [],
+      matchedBiases: [],
+      matchedEpi: [],
+      detectedFallacy: null,
+      compactContext: 'O usuário enviou uma mensagem sem sentido aparente (ex.: letras aleatórias ou falha de transcrição). Diga educadamente que não compreendeu o argumento e peça para reformular.',
+      fallbackReply: sanitizeNoEmDash(reply),
+      usedKeys: Array.from(usedSet),
+      isDevilAdvocate: devil,
+    };
+  }
+
   const msgKws = extractKeywords(userMessage);
   const topicKws = extractKeywords(`${topic} ${userStance} ${geminiStance}`);
   const detectedFallacy = detectFallacy(userMessage, { isUserDefendingVegan: devil });
@@ -1420,7 +1521,7 @@ export function computeLocalMomentum({
   for (const row of userRows) {
     const text = row.text;
     const words = text.split(/\s+/).filter(Boolean).length;
-    if (detectMetaConfusion(text)) continue;
+    if (detectMetaConfusion(text) || detectGibberish(text)) continue;
     if (words >= 8 && words <= 60) score += 3;
     if (LOGIC_SIGNAL_RE.test(text) || EVIDENCE_SIGNAL_RE.test(text)) {
       score += 4;
@@ -1489,12 +1590,25 @@ export function buildLocalVerdict({ topic, userStance, geminiStance, transcript 
   let evidenceHits = 0;
   let logicHits = 0;
 
+  let gibberishTurns = 0;
   for (const row of userRows) {
     const cleanText = row.text.trim();
     const words = cleanText.split(/\s+/).filter(Boolean).length;
     const isConfusion = detectMetaConfusion(cleanText);
-    const hit = detectFallacy(cleanText, { isUserDefendingVegan: devil });
+    const isGibberish = detectGibberish(cleanText);
     const ts = Math.max(0, Math.min(durationSec, Math.round(row.timestampSec || 0)));
+
+    if (isGibberish) {
+      gibberishTurns += 1;
+      if (cracks.length < 3) {
+        cracks.push({
+          timestampSec: ts,
+          moment: sanitizeNoEmDash(clampString(`A mensagem "${cleanText}" ficou incompreensível e não trouxe um argumento claro.`, 220)),
+          counter: 'Escreva ou dite uma frase completa explicando sua ideia sobre o tema.',
+        });
+      }
+      continue;
+    }
 
     if (isConfusion) {
       confusionTurns += 1;
@@ -1503,6 +1617,7 @@ export function buildLocalVerdict({ topic, userStance, geminiStance, transcript 
       continue;
     }
 
+    const hit = detectFallacy(cleanText, { isUserDefendingVegan: devil });
     substantiveTurns += 1;
     const hasLogic = LOGIC_SIGNAL_RE.test(cleanText);
     const hasEvidence = EVIDENCE_SIGNAL_RE.test(cleanText);
@@ -1619,13 +1734,15 @@ export function buildLocalVerdict({ topic, userStance, geminiStance, transcript 
           : 'DRAW';
 
   const headline =
-    confusionTurns >= 2
-      ? 'Rodada confusa, vale tentar de novo'
-      : winner === 'USER'
-        ? 'Você argumentou melhor!'
-        : winner === 'GEMINI'
-          ? 'A IA teve vantagem desta vez'
-          : 'Empate equilibrado';
+    substantiveTurns === 0 && gibberishTurns > 0
+      ? 'Nenhum argumento compreendido'
+      : confusionTurns >= 2
+        ? 'Rodada confusa, vale tentar de novo'
+        : winner === 'USER'
+          ? 'Você argumentou melhor!'
+          : winner === 'GEMINI'
+            ? 'A IA teve vantagem desta vez'
+            : 'Empate equilibrado';
 
   const fallacySummary =
     seenFallacies.size > 0
@@ -1633,16 +1750,18 @@ export function buildLocalVerdict({ topic, userStance, geminiStance, transcript 
       : 'não houve falácias claras nas suas falas';
 
   const ruling =
-    confusionTurns >= 2
-      ? `Houve ${confusionTurns} momentos em que a conversa ficou confusa sobre "${topic}". Na próxima rodada, vale focar direto nas perguntas centrais do tema.`
-      : winner === 'USER'
-        ? `Você fez ${substantiveTurns} falas diretas sobre "${topic}", trouxe ${evidenceHits > 0 ? 'exemplos concretos' : 'boa coerência'} e ${fallacySummary}. ${devil ? 'Defendeu bem os animais frente às objeções do crítico.' : 'Sustentou seu ponto com firmeza.'}`
-        : winner === 'GEMINI'
-          ? `Nas ${substantiveTurns} falas sobre "${topic}", ${fallacySummary}, e faltou mais exemplo concreto para virar a rodada. Veja abaixo os trechos exatos para fortalecer na revanche.`
-          : `Os dois lados fizeram uma troca equilibrada em "${topic}": ${fallacySummary} e houve ${evidenceHits} ${evidenceHits === 1 ? 'fala com exemplo ou referência prática' : 'falas com exemplos ou referências práticas'}. Uma resposta mais direta no trecho final pode desempatar na próxima.`;
+    substantiveTurns === 0 && gibberishTurns > 0
+      ? `Não foi possível avaliar um argumento claro sobre "${topic}" porque as mensagens enviadas ficaram sem sentido. Tente escrever ou ditar frases completas na próxima rodada.`
+      : confusionTurns >= 2
+        ? `Houve ${confusionTurns} momentos em que a conversa ficou confusa sobre "${topic}". Na próxima rodada, vale focar direto nas perguntas centrais do tema.`
+        : winner === 'USER'
+          ? `Você fez ${substantiveTurns} falas diretas sobre "${topic}", trouxe ${evidenceHits > 0 ? 'exemplos concretos' : 'boa coerência'} e ${fallacySummary}. ${devil ? 'Defendeu bem os animais frente às objeções do crítico.' : 'Sustentou seu ponto com firmeza.'}`
+          : winner === 'GEMINI'
+            ? `Nas ${substantiveTurns} falas sobre "${topic}", ${fallacySummary}, e faltou mais exemplo concreto para virar a rodada. Veja abaixo os trechos exatos para fortalecer na revanche.`
+            : `Os dois lados fizeram uma troca equilibrada em "${topic}": ${fallacySummary} e houve ${evidenceHits} ${evidenceHits === 1 ? 'fala com exemplo ou referência prática' : 'falas com exemplos ou referências práticas'}. Uma resposta mais direta no trecho final pode desempatar na próxima.`;
 
-  // Escolhe a fala mais substantiva (ignorando "não entendi nada" quando houver argumento real).
-  const candidateUsers = userRows.filter((r) => !detectMetaConfusion(r.text));
+  // Escolhe a fala mais substantiva (ignorando "não entendi nada" e texto sem sentido).
+  const candidateUsers = userRows.filter((r) => !detectMetaConfusion(r.text) && !detectGibberish(r.text));
   const poolForSpicy = candidateUsers.length > 0 ? candidateUsers : userRows;
   const bestUser = [...poolForSpicy].sort((a, b) => b.text.length - a.text.length)[0];
   const userIdxInTranscript = transcript.indexOf(bestUser);
