@@ -1,0 +1,659 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ */
+// Camada extra do superbanco de ideias:
+// - 5 novas intenções conversacionais (placar, repetir pergunta, pedir exemplo,
+//   mudar de assunto e meio-termo/redução gradual).
+// - 36 novos nós profundos das famílias A–N para cobrir praticamente qualquer
+//   dúvida, objeção ou nuance real em português brasileiro.
+// - Perguntas de fechamento específicas por família (A–N), pontes para falas com
+//   dois argumentos juntos e aberturas naturais para todos os temas prontos.
+
+export const EXTRA_CONVERSATION_INTENTS = [
+  {
+    id: 'INT_WHO_WON',
+    intent: true,
+    match: /\b(quem venceu|quem ganhou|quem ta ganhando|quem esta ganhando|como eu estou indo|como eu to indo|to indo bem|estou indo bem|qual o placar|placar)\b/i,
+    vegan: [
+      'A ideia aqui não é brigar por troféu, é trocar argumentos sinceros! O placar oficial sai no final da rodada, quando o tempo acabar. Enquanto isso, bora continuar: qual é o seu ponto mais forte agora?',
+    ],
+    critic: [
+      'O resultado final sai quando o relógio zerar! Mas você está indo bem trazendo seus pontos com calma. Como você responderia ao último ponto que eu levantei?',
+    ],
+    next: ['E1', 'A1', 'E10'],
+  },
+  {
+    id: 'INT_REPEAT_QUESTION',
+    intent: true,
+    match: /\b(repete|pode repetir|repetir|qual era a pergunta|qual a pergunta|nao ouvi|nao escutei|o que voce perguntou|o que vc perguntou)\b/i,
+    vegan: [
+      'Claro! A minha pergunta simples é: se hoje já dá pra viver bem e comer gostoso sem precisar causar dor a animais, o que ainda pesa mais pra continuar?',
+    ],
+    critic: [
+      'Claro! O ponto que eu trouxe é: mesmo sabendo dos problemas da indústria, como a gente faz uma mudança tão grande funcionar no dia a dia real de todo mundo?',
+    ],
+    next: ['E1', 'J1', 'A1'],
+  },
+  {
+    id: 'INT_EXAMPLE_REQUEST',
+    intent: true,
+    match: /\b(me da um exemplo|da um exemplo|tipo o que|exemplo pratico|por exemplo|como assim na pratica|mostra um exemplo)\b/i,
+    vegan: [
+      'Um exemplo bem simples do dia a dia: imagine um almoço de quarta-feira com arroz, feijão bem temperado, farofa, salada e bife de proteína de soja ou grão-de-bico. Custa barato, mata a fome, entrega proteína e não precisa abater nenhum animal. Dá pra imaginar isso na sua rotina?',
+      'Pensa num exemplo bem perto da gente: a maioria das pessoas protege um cachorro de maus-tratos mesmo sem ele fazer conta nem falar. Com um porco ou uma vaca, a dor e o medo são muito parecidos; só muda o hábito de ver um no sofá e outro no prato.',
+    ],
+    critic: [
+      'Um exemplo bem real: uma família que trabalha fora o dia inteiro, ganha pouco e resolve a janta com ovo ou frango rápido. É nesse cenário concreto que eu fico na dúvida se cobrar corte total é justo.',
+    ],
+    next: ['J1', 'A8', 'B1'],
+  },
+  {
+    id: 'INT_SWITCH_TOPIC',
+    intent: true,
+    match: /\b(mudando de assunto|vamos falar de|outro ponto|trocar de assunto|e outra coisa|falando nisso|agora sobre)\b/i,
+    vegan: [
+      'Bora mudar o foco sim! Qual outro lado desse tema você quer colocar na mesa agora: saúde, preço, meio ambiente, tradição ou o que acontece com os animais?',
+    ],
+    critic: [
+      'Tranquilo, vamos olhar por outro ângulo! Qual outro argumento você quer testar comigo agora?',
+    ],
+    next: ['G1', 'H1', 'J1', 'D1'],
+  },
+  {
+    id: 'INT_COMPROMISE',
+    intent: true,
+    match: /\b(segunda sem carne|meio termo|diminuir aos poucos|flexitariano|flexitariana|so no fim de semana|so fim de semana|posso tentar reduzir|reduzir devagar|menos carne por semana|um dia sem carne)\b/i,
+    vegan: [
+      'Começar com um dia sem carne ou diminuir aos poucos já ajuda de verdade e mostra boa vontade! A única coisa legal de lembrar é que, conforme isso fica fácil, dá pra dar mais um passo no seu ritmo sem pressão. Qual refeição você sente que seria mais tranquila de trocar primeiro?',
+      'Esse meio-termo é muito melhor do que não fazer nada. Muita gente começou exatamente assim, reduzindo no dia a dia, e com o tempo percebeu que nem sentia tanta falta quanto imaginava.',
+    ],
+    critic: [
+      'Eu acho esse caminho gradual muito mais realista do que cobrar tudo ou nada. Quando as pessoas podem reduzir no próprio ritmo, muito mais gente participa sem resistência.',
+    ],
+    next: ['E10', 'J1', 'G1'],
+  },
+];
+
+export const DEEP_DIALOGUE_NODES = [
+  // ---- FAMÍLIA A (camada profunda) ----
+  {
+    id: 'A19',
+    family: 'A',
+    match: /\b(potencial|vai crescer|vai virar adulto|bebe vai ser racional|ainda vai aprender|nao sao pessoas|status de pessoa)\b/i,
+    vegan: [
+      'Faz sentido pensar no potencial de um bebê, mas e quem infelizmente nunca vai desenvolver raciocínio avançado, como alguém com uma deficiência intelectual severa? Mesmo sem esse potencial, a gente continua protegendo com todo carinho porque sente dor e merece respeito.',
+    ],
+    critic: [
+      'Mesmo nesses casos, a pessoa faz parte da nossa espécie e tem família humana cuidando dela. A maioria das pessoas ainda sente uma diferença natural aí.',
+    ],
+    next: ['A8', 'A13', 'A21'],
+  },
+  {
+    id: 'A25',
+    family: 'A',
+    match: /\b(compaixao|caridade|nao e justica|nao da pra comparar|comparar humano com animal|ofende humanos|rebaixar humanos)\b/i,
+    vegan: [
+      'Respeitar um boi não rebaixa nenhum ser humano, assim como proteger cachorros nunca diminuiu o valor de ninguém. É só reconhecer que quem sente dor não deveria sofrer sem necessidade.',
+    ],
+    critic: [
+      'Acho importante cuidar da linguagem mesmo. Falar em evitar crueldade soa bem mais fácil de todo mundo aceitar do que comparar direitos humanos com animais de fazenda.',
+    ],
+    next: ['A13', 'L9', 'A8'],
+  },
+
+  // ---- FAMÍLIA B (camada profunda) ----
+  {
+    id: 'B6',
+    family: 'B',
+    match: /\b(vitela|bezerro macho|aproveitar o bezerro|ja nasceu mesmo|nao desperdiçar o bezerro)\b/i,
+    vegan: [
+      'A vitela só existe porque a indústria do leite precisa separar o bezerro da vaca o tempo todo. Se a gente reduz o consumo de leite, menos bezerros são colocados pra nascer só pra virar carne jovem.',
+    ],
+    critic: [
+      'Enquanto houver mercado de leite, usar o bezerro evita desperdício pra muita gente. Eu concordo que é uma das partes mais difíceis de olhar de frente.',
+    ],
+    next: ['B5', 'B4', 'B1'],
+  },
+  {
+    id: 'B17',
+    family: 'B',
+    match: /\b(crueldade e diferente|nao e crueldade|comer para se nutrir|sem maldade|nao tenho odio|nao odeio animal)\b/i,
+    vegan: [
+      'Eu acredito totalmente que você não sente ódio nenhum pelos animais e não quer fazer mal por maldade. Quase todo mundo só compra no automático porque cresceu assim. O ponto é só olhar o resultado prático: se já dá pra se nutrir bem sem isso, o hábito deixa de ser necessário.',
+    ],
+    critic: [
+      'Faz muita diferença separar intenção de resultado. Ninguém gosta de ser visto como cruel só por almoçar o que sempre aprendeu a comer.',
+    ],
+    next: ['E13', 'B1', 'G1'],
+  },
+
+  // ---- FAMÍLIA C (camada profunda) ----
+  {
+    id: 'C3',
+    family: 'C',
+    match: /\b(cheiro de churrasco|instinto|desejo natural|meu corpo pede|vontade de carne|desejo de comer)\b/i,
+    vegan: [
+      'Dá super pra entender dar água na boca com cheiro de churrasco! Esse cheiro gostoso vem muito da fumaça, do sal, do alho e da gordura dourada. Tanto que legumes e espetinhos bem temperados na brasa também dão um cheiro incrível.',
+    ],
+    critic: [
+      'Muita gente sente que o próprio corpo pede proteína animal em certas fases. Isso torna a troca bem mais difícil na prática do que só na teoria.',
+    ],
+    next: ['J6', 'G1', 'C2'],
+  },
+  {
+    id: 'C6',
+    family: 'C',
+    match: /\b(ciclo da vida|rei leao|tudo morre|todo mundo morre|morrer e natural|faz parte da vida)\b/i,
+    vegan: [
+      'Todo mundo morre um dia, é verdade, mas isso nunca justificou encurtar a vida de quem está saudável. A gente não aceitaria "todo mundo morre mesmo" como motivo pra machucar alguém que não precisava morrer agora.',
+    ],
+    critic: [
+      'Claro que ninguém usa isso pra justificar violência entre pessoas. Só que no campo e na alimentação, a ideia do ciclo sempre ajudou a gente a lidar com a morte como parte da vida.',
+    ],
+    next: ['C5', 'B2', 'C1'],
+  },
+  {
+    id: 'C13',
+    family: 'C',
+    match: /\b(honro|agradeco|agradeço|respeito o animal que como|com gratidao|rezar pela comida|aproveitar tudo)\b/i,
+    vegan: [
+      'Sentir gratidão e evitar desperdício mostram que você se importa, e isso é bem bonito. Só fica uma dúvida sincera: pro animal lá no abatedouro, agradecer depois muda alguma coisa no medo e na dor que ele sentiu? Se a gente pode honrar deixando ele vivo, não parece ainda melhor?',
+    ],
+    critic: [
+      'Pra muita gente, reconhecer de onde a comida veio e não desperdiçar nada já é uma forma honesta de respeito, muito diferente de comer sem pensar.',
+    ],
+    next: ['B1', 'D1', 'E10'],
+  },
+
+  // ---- FAMÍLIA D (camada profunda) ----
+  {
+    id: 'D14',
+    family: 'D',
+    match: /\b(karma|carma|proxima vida|reencarnacao|espiritual|evoluido espiritualmente|espiritismo|budis)\b/i,
+    vegan: [
+      'Cuidar dos animais não faz ninguém "melhor espiritualmente" nem mais santo que o vizinho. É só uma escolha prática de compaixão nesta vida agora, diante do sofrimento que a gente já sabe que existe.',
+    ],
+    critic: [
+      'Cada pessoa trilha o próprio caminho espiritual no seu tempo. Eu prefiro respeitar o ritmo de cada um sem cobrar perfeição.',
+    ],
+    next: ['D10', 'E13', 'E10'],
+  },
+
+  // ---- FAMÍLIA E (camada profunda) ----
+  {
+    id: 'E5',
+    family: 'E',
+    match: /\b(e opiniao|so opiniao|nao e ciencia|etica nao e ciencia|sem prova cientifica)\b/i,
+    vegan: [
+      'É verdade que a ciência sozinha descreve os fatos (como o fato de que animais sentem dor) e a ética ajuda a decidir o que fazer com isso. Não é só "gosto pessoal": quando a dor existe de verdade e há opção fácil, quase todo mundo concorda que evitar dor é melhor do que causar.',
+    ],
+    critic: [
+      'Faz sentido separar o fato científico da escolha moral. Mas justamente por entrar no campo dos valores, nem todo mundo vai chegar à mesma conclusão ao mesmo tempo.',
+    ],
+    next: ['E3', 'A1', 'E1'],
+  },
+  {
+    id: 'E9',
+    family: 'E',
+    match: /\b(tudo com moderacao|equilibrio e tudo|moderacao|com equilibrio|sem exageros|de tudo um pouco)\b/i,
+    vegan: [
+      'Moderação faz todo sentido pra bolo, café ou celular, onde o problema é o exagero. Só que quando algo envolve machucar outro ser vivo sem precisar, "só um pouco de dano" continua sendo um dano evitável. Mesmo assim, reduzir já é um passo bem melhor que não pensar nisso.',
+    ],
+    critic: [
+      'No mundo real, defender equilíbrio costuma funcionar muito melhor para convencer gente comum do que pedir corte absoluto de primeira.',
+    ],
+    next: ['E10', 'INT_COMPROMISE', 'B1'],
+  },
+  {
+    id: 'E14',
+    family: 'E',
+    match: /\b(te admiro|admiro quem|respeito quem e vegan|parabens pra quem|nao consigo|acho dificil demais|alem da obrigacao|heroi|santo)\b/i,
+    vegan: [
+      'Que legal ouvir esse respeito! E não precisa se cobrar ser herói nem mudar tudo amanhã: ninguém vira vegano por força de vontade mágica de um dia pro outro. Quando a pessoa vai testando pratos gostosos aos poucos, descobre que é bem mais simples do que parecia.',
+    ],
+    critic: [
+      'Acho bem saudável tratar isso como algo admirável, mas difícil na rotina real. Cada pessoa tem limites diferentes em casa, no trabalho e na família.',
+    ],
+    next: ['INT_HOW_TO_START', 'E10', 'J1'],
+  },
+
+  // ---- FAMÍLIA F (camada profunda) ----
+  {
+    id: 'F3',
+    family: 'F',
+    match: /\b(incendio|pegando fogo|se afogando|salvar quem|crianca e cachorro|cao e crianca|escolha de vida ou morte)\b/i,
+    vegan: [
+      'Num incêndio ou afogamento, quase todo mundo salvaria a criança primeiro, e eu também! Essa escolha desesperada não quer dizer que um cachorro mereça ser machucado no dia seguinte. Da mesma forma, no mercado a gente não precisa escolher entre pessoas e animais: dá pra respeitar os dois.',
+    ],
+    critic: [
+      'Ainda bem que no dia a dia não é um incêndio. Esse exemplo só mostra que, quando aperta de verdade, existe uma ordem de prioridade entre humanos e outros animais.',
+    ],
+    next: ['A13', 'F1', 'A8'],
+  },
+  {
+    id: 'F12',
+    family: 'F',
+    match: /\b(se te pagassem|um milhao|por dinheiro|dinheiro pra comer|quanto custa sua etica)\b/i,
+    vegan: [
+      'Haha, essa é uma boa pegadinha! Em qualquer teste hipotético com milhões de reais fica fácil imaginar doação ou dilema extremo. Na vida real, porém, ninguém paga um milhão pra gente comer bife no almoço; a escolha do dia a dia é bem mais simples.',
+    ],
+    critic: [
+      'É só uma brincadeira pra testar se existem limites práticos mesmo nas convicções mais firmes.',
+    ],
+    next: ['F1', 'E1', 'E10'],
+  },
+
+  // ---- FAMÍLIA G (camada profunda) ----
+  {
+    id: 'G15',
+    family: 'G',
+    match: /\b(meu medico|medica mandou|exame deu baixo|vitamina baixa|ferritina baixa|nutricionista mandou)\b/i,
+    vegan: [
+      'Saúde sempre vem em primeiro lugar, e você fez muito bem em olhar seus exames! Falta de ferro ou B12 acontece até em quem come carne todos os dias. Quando dá vontade de continuar evitando animais, vale ouvir também um nutricionista atualizado em alimentação vegetal pra ajustar tudo direitinho.',
+    ],
+    critic: [
+      'Quando o próprio médico pede pra ajustar a comida por causa de um exame, faz todo sentido seguir a orientação profissional primeiro e não ficar se culpando.',
+    ],
+    next: ['G1', 'G4', 'M1'],
+  },
+  {
+    id: 'G18',
+    family: 'G',
+    match: /\b(ultraprocessad|industrializad|salsicha vegana|nugget vegano|cheio de quimica|conservante|transtorno alimentar|ortorexia)\b/i,
+    vegan: [
+      'Comer só produto de pacote cheio de sódio faz mal em qualquer dieta, concordo demais! O coração de uma alimentação vegetal boa é comida de feira: feijão, arroz, legumes, frutas e castanhas. E sobre saúde mental, comer bem nunca deve virar obsessão nem culpa.',
+    ],
+    critic: [
+      'Concordo que comparar fast food com comida de verdade não é justo. O desafio é que, quando a pessoa não tem tempo de cozinhar, acaba caindo fácil nesses pacotes prontos.',
+    ],
+    next: ['G1', 'J1', 'M6'],
+  },
+
+  // ---- FAMÍLIA H (camada profunda) ----
+  {
+    id: 'H21',
+    family: 'H',
+    match: /\b(vai faltar terra|desmatar mais|alimentar todo mundo|nao da pra plantar tudo|fome no mundo se)\b/i,
+    vegan: [
+      'Na verdade acontece o contrário! Hoje boa parte da terra agrícola serve só pra plantar ração ou virar pasto pro gado. Como o animal gasta muito mais calorias pra viver do que vira carne no prato, comer plantas direto libera terra e alimenta muito mais gente.',
+    ],
+    critic: [
+      'A conta faz sentido no papel global, só que nem toda área de pasto vira lavoura de feijão fácil por causa do solo e do clima. A transição teria que ser bem estudada região por região.',
+    ],
+    next: ['H1', 'J20', 'J13'],
+  },
+
+  // ---- FAMÍLIA I (camada profunda) ----
+  {
+    id: 'I3',
+    family: 'I',
+    match: /\b(se toma remedio|ja tomou vacina|nao pode tomar remedio|usa remedio testado|usa shampoo)\b/i,
+    vegan: [
+      'Tomar um remédio pra ficar vivo ou se curar é necessidade, e a maioria das vacinas antigas nem tem alternativa pronta hoje. Já no prato do almoço, no xampu ou no casaco a gente pode escolher sem colocar a saúde em risco. Não dá pra misturar os dois.',
+    ],
+    critic: [
+      'Faz sentido separar remédio de comida. Só que isso também mostra que todo mundo abre exceções práticas quando algo é muito importante pra nossa saúde.',
+    ],
+    next: ['I1', 'F1', 'H2'],
+  },
+  {
+    id: 'I12',
+    family: 'I',
+    match: /\b(mel\b|produzem mel|abelha faz demais|mel em excesso|propolis)\b/i,
+    vegan: [
+      'As abelhas produzem mel pra alimentar a própria colmeia no frio e em épocas secas, não é "sobra" pro nosso café. Dá pra adoçar fácil com melado, açúcar ou agave, sem precisar mexer nas colmeias.',
+    ],
+    critic: [
+      'Muita gente acha bem diferente falar de boi e falar de abelha. Quando a lista de restrições cresce demais, fica mais difícil manter a conversa focada no principal.',
+    ],
+    next: ['I10', 'A3', 'E10'],
+  },
+  {
+    id: 'I37',
+    family: 'I',
+    match: /\b(racao vegana|cachorro vegano|gato vegano|dieta vegana para pet|meu gato precisa)\b/i,
+    vegan: [
+      'Cuidar bem de cães e gatos significa sempre seguir orientação veterinária! Gatos têm exigências biológicas bem mais rígidas que humanos, e ninguém deve inventar dieta caseira sem acompanhamento profissional. O foco da conversa é no nosso próprio prato, onde temos escolha segura e fácil.',
+    ],
+    critic: [
+      'Bom ouvir essa cautela! Forçar uma dieta que pode prejudicar um bicho em casa ia totalmente contra a ideia de cuidar deles.',
+    ],
+    next: ['I33', 'G1', 'A13'],
+  },
+  {
+    id: 'I38',
+    family: 'I',
+    match: /\b(castracao|castrar|esterilizacao|abandonado|abrigo de animais)\b/i,
+    vegan: [
+      'Na prática, a castração é vista como uma forma de cuidado pra evitar que milhares de filhotes nasçam na rua passando fome e doença. É uma decisão difícil tomada pensando no bem-estar deles mesmos, muito diferente de criar animais pro abate.',
+    ],
+    critic: [
+      'Concordo que evitar abandono é muito importante. É só mais um exemplo de como lidar com animais no mundo real sempre envolve decisões práticas complicadas.',
+    ],
+    next: ['I33', 'A13', 'N6'],
+  },
+
+  // ---- FAMÍLIA J (camada profunda) ----
+  {
+    id: 'J3',
+    family: 'J',
+    match: /\b(taxar a carne|imposto sobre carne|carne ficar cara|prejudica o pobre|inflacao da carne)\b/i,
+    vegan: [
+      'Subir preço de comida sem ajudar quem ganha menos não é justo mesmo. Um caminho bem mais justo seria tornar feijão, legumes, frutas e proteínas vegetais ainda mais baratos e acessíveis, em vez de só pesar no bolso de quem trabalha duro.',
+    ],
+    critic: [
+      'Quando o foco é deixar opções boas mais baratas, em vez de encarecer o prato de todo mundo, concordo que fica muito mais justo socialmente.',
+    ],
+    next: ['J1', 'K6', 'J13'],
+  },
+  {
+    id: 'J23',
+    family: 'J',
+    match: /\b(o que fazer com os animais|se todo mundo virar vegan|pra onde vao as vacas|bilhoes de bois)\b/i,
+    vegan: [
+      'O mundo não vai acordar todo vegano numa segunda-feira! A mudança acontece aos poucos: conforme menos gente compra, menos animais são colocados pra nascer nas fazendas. Os que já nasceram seguem sendo cuidados, e sobra espaço pra recuperar matas e produzir outros alimentos.',
+    ],
+    critic: [
+      'Faz sentido que seria uma transição bem lenta. Mesmo assim, gerenciar essa mudança no campo levaria décadas de planejamento.',
+    ],
+    next: ['C12', 'B7', 'J13'],
+  },
+  {
+    id: 'J24',
+    family: 'J',
+    match: /\b(festa so vegana|casamento vegano|churrasco sem carne|exclui quem come carne|obrigar convidados)\b/i,
+    vegan: [
+      'Quem come carne também come arroz, batata, massa, pão, salada, bolo e frutas! Servir pratos gostosos sem carne numa festa não exclui ninguém; na verdade inclui até mais gente com alergias ou restrições. O segredo é caprichar no sabor e receber bem.',
+    ],
+    critic: [
+      'Se a comida estiver bem gostosa, a maioria nem liga tanto. O chato é quando alguém anuncia a festa como um sermão em vez de só convidar pra comer bem junto.',
+    ],
+    next: ['J12', 'D1', 'J6'],
+  },
+
+  // ---- FAMÍLIA K (camada profunda) ----
+  {
+    id: 'K12',
+    family: 'K',
+    match: /\b(saude convence mais|clima convence mais|meio ambiente convence|falar de etica nao funciona|estrategia melhor)\b/i,
+    vegan: [
+      'Cada pessoa conecta de um jeito diferente: umas entram pela saúde, outras pelo planeta, outras pelos animais. O bom de conversar sobre ética também é que quem muda por compaixão costuma manter o hábito mesmo quando sai da dieta ou viaja.',
+    ],
+    critic: [
+      'Na prática, eu vejo muita gente diminuindo carne por saúde e dinheiro bem antes de pensar em ética animal. Somar todos esses motivos parece funcionar melhor.',
+    ],
+    next: ['E10', 'H1', 'G1'],
+  },
+
+  // ---- FAMÍLIA L (camada profunda) ----
+  {
+    id: 'L10',
+    family: 'L',
+    match: /\b(criar filho vegano|impor ao filho|crianca deve escolher|crianca nao escolheu|educacao alimentar)\b/i,
+    vegan: [
+      'Todo pai e mãe escolhe a comida da casa nos primeiros anos: quem dá carne também está escolhendo pela criança antes de ela saber escolher. O importante é sempre oferecer variedade gostosa, carinho e acompanhamento pediátrico, deixando a criança entender os motivos conforme cresce.',
+    ],
+    critic: [
+      'É verdade que toda família passa seus próprios valores em casa. O cuidado principal é não deixar a criança se sentir excluída na escola nem faltar nutriente.',
+    ],
+    next: ['G10', 'D1', 'E1'],
+  },
+  {
+    id: 'L13',
+    family: 'L',
+    match: /\b(trabalho escravo|roupa de loja barata|cafe com trabalho|cacau|chocolate infantil|iphone|cobalt|mineração)\b/i,
+    vegan: [
+      'Você trouxe um ponto muito sério: tentar não apoiar trabalho injusto em roupas, eletrônicos e chocolate também importa demais! Não é porque ainda temos falhas em outras compras que devemos deixar de evitar a dor que já está fácil de mudar no prato.',
+    ],
+    critic: [
+      'Concordo que olhar pra outras injustiças também vale. É só que às vezes parece injusto cobrar perfeição em uma área quando quase todo mundo ainda participa de várias outras.',
+    ],
+    next: ['H2', 'L1', 'K1'],
+  },
+  {
+    id: 'L20',
+    family: 'L',
+    match: /\b(aborto|a favor do aborto|contradi|pro vida|feto)\b/i,
+    vegan: [
+      'Esse é um debate bem diferente e cheio de questões próprias sobre corpo e autonomia. Não existe uma opinião única entre veganos sobre isso; o que une a conversa aqui é simplesmente evitar dor evitável aos animais no nosso dia a dia.',
+    ],
+    critic: [
+      'Prefiro mesmo manter o foco no assunto dos animais pra gente não abrir dez debates diferentes ao mesmo tempo.',
+    ],
+    next: ['E1', 'INT_SWITCH_TOPIC', 'A1'],
+  },
+  {
+    id: 'L27',
+    family: 'L',
+    match: /\b(documentario|dominion|earthlings|terrqueos|cowspiracy|seaspiracy|netflix|video manipulado)\b/i,
+    vegan: [
+      'Mesmo sem assistir nenhum documentário, dá pra checar os fatos básicos com facilidade: qualquer vaca leiteira precisa ter filhotes pra dar leite, quase todo pintinho macho de granja de ovos não vira galinha poedeira e o boi de corte é abatido muito jovem. A realidade comum já responde bastante.',
+    ],
+    critic: [
+      'Concordo que não dá pra depender só de filme dramático. Ver os dados de diferentes fontes deixa a conversa bem mais justa.',
+    ],
+    next: ['B14', 'B5', 'INT_SOURCES'],
+  },
+
+  // ---- FAMÍLIA M (camada profunda) ----
+  {
+    id: 'M3',
+    family: 'M',
+    match: /\b(casa da familia|casa dos pais|viajar|viagem|trabalho fora|marmita|restaurante dificil)\b/i,
+    vegan: [
+      'Comer fora ou na casa de parentes sem opção pode dar trabalho mesmo. Não precisa entrar em guerra nem passar fome numa viagem: levar um lanche prático, pedir acompanhamento duplo ou conversar com calma antes costuma resolver quase tudo.',
+    ],
+    critic: [
+      'É justamente nesses momentos de viagem e família que muita gente cansa e desiste. Quanto mais simples forem as opções por aí, mais fácil fica.',
+    ],
+    next: ['J12', 'J1', 'E10'],
+  },
+
+  // ---- FAMÍLIA N (camada profunda) ----
+  {
+    id: 'N2',
+    family: 'N',
+    match: /\b(sofrimento faz parte|morte faz parte da natureza|natureza e cruel|sempre houve predacao)\b/i,
+    vegan: [
+      'É verdade que a natureza sempre foi dura, mas a gente também já viu doenças, secas e tempestades que fazem parte da natureza e nem por isso deixamos de tentar reduzir o sofrimento quando dá com segurança.',
+    ],
+    critic: [
+      'Ajudar em casos claros que já entendemos faz sentido. A minha dúvida continua sendo como não estragar um ecossistema inteiro tentando aliviar a dor de uma espécie só.',
+    ],
+    next: ['N1', 'N6', 'N15'],
+  },
+  {
+    id: 'N11',
+    family: 'N',
+    match: /\b(prolonga a agonia|nao da pra largar tudo|escala e gigante|trilhoes de animais|impossivel salvar todos|peso de inseto|desextincao|especie extinta)\b/i,
+    vegan: [
+      'Ninguém precisa largar a própria vida nem resolver tudo de uma vez! Quando a gente não consegue salvar todo mundo, ainda vale ajudar quem dá com estudo e segurança, como já se faz com vacinação de animais silvestres e proteção de nascentes.',
+    ],
+    critic: [
+      'Quando a conversa fica em passos pequenos, cuidadosos e realistas, ela faz muito mais sentido do que imaginar que podemos controlar a natureza inteira.',
+    ],
+    next: ['N1', 'N15', 'N6'],
+  },
+];
+
+export const FAMILY_LABELS = {
+  A: 'sentir dor e respeito aos animais',
+  B: 'criação, leite, ovos e bem-estar',
+  C: 'natureza e biologia',
+  D: 'tradição, cultura e fé',
+  E: 'escolha pessoal e ética no dia a dia',
+  F: 'casos extremos e hipotéticos',
+  G: 'saúde e nutrição',
+  H: 'meio ambiente e plantações',
+  I: 'testes, lazer, roupas e pets',
+  J: 'preço, sabor, rotina e sociedade',
+  K: 'impacto individual e sistema',
+  L: 'tom da conversa e críticas ao movimento',
+  M: 'dificuldades práticas e desistência',
+  N: 'animais selvagens e futuro',
+};
+
+export const FAMILY_FOLLOW_UPS = {
+  A: {
+    vegan: [
+      'Se um cachorro e um porco sentem dor parecida, o que muda pro nosso cuidado?',
+      'Pra você, qual característica faz a dor de alguém merecer respeito?',
+    ],
+    devil: [
+      'Onde você colocaria o limite prático entre quem priorizar?',
+      'Você daria exatamente o mesmo peso para qualquer espécie?',
+    ],
+  },
+  B: {
+    vegan: [
+      'Se existe opção boa no mercado, faz sentido encerrar uma vida saudável cedo?',
+      'Você acha que dá pra diferenciar criação no pasto do resultado final no abatedouro?',
+    ],
+    devil: [
+      'Melhorar muito o cuidado na criação já não é um avanço real?',
+      'Você ainda seria contra um sítio pequeno que trata os bichos soltos?',
+    ],
+  },
+  C: {
+    vegan: [
+      'Se a gente não copia tudo da natureza, por que copiar justo a parte de comer carne?',
+      'Conseguir digerir carne é diferente de precisar dela hoje, não acha?',
+    ],
+    devil: [
+      'O que separa o que vale manter da nossa biologia do que vale mudar?',
+      'Você acha realista esperar que todo mundo saia de um hábito tão antigo?',
+    ],
+  },
+  D: {
+    vegan: [
+      'Se a família continuar reunida com outra comida no prato, o carinho não continua igual?',
+      'Qual costume antigo você acha que valeu a pena mudar?',
+    ],
+    devil: [
+      'Como mudar uma tradição tão forte sem afastar quem cresceu com ela?',
+      'Você respeita quem decide manter a cultura da própria família?',
+    ],
+  },
+  E: {
+    vegan: [
+      'Quando uma escolha afeta outro ser que sente dor, ela ainda é só individual?',
+      'Você usaria essa mesma regra se fosse com um cachorro?',
+    ],
+    devil: [
+      'Como convencer pessoas diferentes sem soar como imposição?',
+      'Onde termina a escolha pessoal na sua visão?',
+    ],
+  },
+  F: {
+    vegan: [
+      'Um caso extremo de sobrevivência deveria definir o que a gente compra numa terça normal?',
+      'No dia a dia do mercado, qual seria a comparação mais justa?',
+    ],
+    devil: [
+      'Esse exemplo extremo não mostra que existem exceções reais à regra?',
+      'Em uma crise séria, você faria a mesma escolha?',
+    ],
+  },
+  G: {
+    vegan: [
+      'Você já testou alguma refeição simples com feijão, legumes e grãos bem temperados?',
+      'O que te deixa mais inseguro na parte de saúde?',
+    ],
+    devil: [
+      'Sem tempo e sem nutricionista, não fica mais fácil manter o hábito atual?',
+      'Como evitar que pessoas comuns acabem errando a mão na dieta?',
+    ],
+  },
+  H: {
+    vegan: [
+      'Pensando na terra e na água usadas por prato, qual lado pesa mais?',
+      'Diminuir carne não ajuda tanto o planeta quanto os animais ao mesmo tempo?',
+    ],
+    devil: [
+      'Melhorar o jeito de produzir não resolveria boa parte do impacto ambiental?',
+      'E como ficam as pessoas que vivem da agricultura e da pecuária?',
+    ],
+  },
+  I: {
+    vegan: [
+      'Onde já existe alternativa pronta e fácil, ainda vale manter esse uso?',
+      'Faria tanta falta assim trocar esse costume no dia a dia?',
+    ],
+    devil: [
+      'Você acha justo cobrar tudo de uma vez fora da alimentação também?',
+      'Como lidar com áreas em que ainda não temos substituto perfeito?',
+    ],
+  },
+  J: {
+    vegan: [
+      'Qual mudança pequena caberia hoje sem pesar no seu bolso nem na rotina?',
+      'Se a comida vegetal tiver o mesmo gosto e preço, você toparia trocar?',
+    ],
+    devil: [
+      'O que você diria pra quem tem pouco tempo, família grande e dinheiro contado?',
+      'Como tornar isso acessível fora das grandes cidades?',
+    ],
+  },
+  K: {
+    vegan: [
+      'Se uma pessoa sozinha não resolve tudo, ainda vale fazer a própria parte?',
+      'Como o mercado muda se ninguém começar mudando o próprio carrinho?',
+    ],
+    devil: [
+      'Cobrar leis e empresas grandes não gera mais resultado que cobrar o consumidor?',
+      'O que você espera que mude primeiro na prática?',
+    ],
+  },
+  L: {
+    vegan: [
+      'Deixando de lado o jeito de alguns ativistas, o que você pensa da ideia em si?',
+      'Como você gostaria que esse assunto fosse conversado com você?',
+    ],
+    devil: [
+      'Você não acha que o tom agressivo às vezes atrapalha a própria causa?',
+      'Qual jeito de falar convence mais gente comum?',
+    ],
+  },
+  M: {
+    vegan: [
+      'Qual dificuldade prática pesou mais nesse momento?',
+      'Se fosse mais leve e sem cobrança, você toparia tentar de novo?',
+    ],
+    devil: [
+      'Se tanta gente desiste por cansaço, não falta flexibilidade na proposta?',
+      'Como ajudar quem voltou atrás sem julgar?',
+    ],
+  },
+  N: {
+    vegan: [
+      'Você acha que vale pesquisar formas seguras de ajudar animais livres aos poucos?',
+      'Se a gente puder evitar um sofrimento na mata sem quebrar o equilíbrio, por que não?',
+    ],
+    devil: [
+      'Como decidir onde ajudar na natureza sem correr o risco de piorar tudo?',
+      'Entre animais sob nosso cuidado e animais livres, qual vem primeiro?',
+    ],
+  },
+};
+
+export const MULTI_POINT_BRIDGES = [
+  'E sobre o outro ponto que você trouxe:',
+  'Quanto à segunda parte da sua fala:',
+  'E olhando o outro lado que você comentou:',
+];
+
+export const VEGAN_TOPIC_OPENERS = {
+  'abate-humanitario': 'Vamos conversar com calma sobre isso. Mesmo quando alguém tenta evitar dor na hora do abate, o animal ainda perde uma vida jovem e saudável sem precisar. O que faz você achar que existe um jeito "humanitário" de fazer isso?',
+  'comer-carne-natural': 'Boa, vamos trocar uma ideia franca. Hoje a gente consegue comer bem e barato só com plantas, sem precisar de carne. O que ainda faz você achar que comer carne é natural e necessário hoje?',
+  'leite-ovos': 'É super comum achar que leite e ovos não machucam ninguém, porque a embalagem não mostra o processo. Só que a vaca leiteira e a galinha de granja também acabam indo pro abate cedo. Você já tinha pensado nessa ligação?',
+  'leoes-cadeia-alimentar': 'Faz sentido lembrar dos leões na natureza, só que um leão não tem supermercado nem escolha. Nós temos opção fácil todo dia. Por que você acha que faz sentido usar o leão como exemplo pro nosso prato?',
+  'plantas-sentem': 'Plantas são seres vivos mesmo, só que não têm cérebro nem nervos pra sentir medo ou dor. Além disso, alimentar gado gasta muito mais plantações do que comer vegetais direto. O que te faz colocar os dois no mesmo peso?',
+  'tradicao-cultura': 'Churrasco e receita de família têm muito carinho envolvido, e ninguém quer tirar esses momentos de ninguém. A dúvida é: o que você acha que se perde de verdade se a gente trocar o que vai pra grelha?',
+  'proteina-saude': 'Essa dúvida de saúde é bem comum e vale olhar com calma. Muita gente vive forte e saudável com arroz, feijão, grãos e atenção básica à vitamina B12. O que mais te preocupa numa alimentação sem carne?',
+  'consumo-individual': 'É verdade que uma compra sozinha não fecha nenhuma fazenda, mas toda mudança grande começa com gente comum fazendo a própria parte. Por que você sente que mudar o prato não faz diferença na prática?',
+  'elitismo-veganismo': 'Produtos prontos que imitam carne são caros mesmo, concordo contigo. Mas o básico do dia a dia brasileiro, como arroz, feijão, legumes e proteína de soja, costuma sair bem em conta. Qual parte parece mais difícil no seu orçamento?',
+  'senciencia-especismo': 'Muita gente prioriza humanos em uma emergência, e isso é bem compreensível. Só que no almoço do dia a dia a escolha não é entre salvar uma pessoa ou um boi. O que faz a dor do boi contar menos nessa hora?',
+  'testes-animais': 'Na medicina a conversa é mais delicada porque envolve doenças graves e vidas humanas. Ainda assim, muita pesquisa já busca alternativas sem animais. Qual exemplo te faz achar que esses testes ainda são inevitáveis?',
+  'animais-selvagens': 'A vida selvagem é bem mais dura do que parece nos documentários: fome, doença e frio atingem muitos filhotes. Se um dia a gente conseguir ajudar com segurança e ciência, por que não olhar também pra esses animais?',
+};

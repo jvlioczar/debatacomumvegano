@@ -573,7 +573,7 @@ export function App() {
       ) : (
         <footer className="app-footer">
           <div className="app-footer-inner">
-            <span>Argumentação e ética animal</span>
+            <span>A primeira IA vegana do Brasil</span>
             <nav className="app-footer-links" aria-label="Fonte">
               <span>Veja mais em: </span>
               <a

@@ -8,7 +8,25 @@
 // quanto para responder diretamente em português simples quando não há
 // servidor de IA ativo ou se a cota gratuita acabar.
 
+import {
+  CONVERSATION_INTENT_NODES,
+  DIALOGUE_NODES,
+  FAMILY_FOLLOW_UPS,
+  FAMILY_LABELS,
+  GENTLE_SHORT_REPLIES,
+  MULTI_POINT_BRIDGES,
+  NATURAL_BRIDGES,
+  NATURAL_OPENERS_VEGAN,
+  VEGAN_TOPIC_OPENERS,
+} from '../data/dialogueBank.js';
 import { VEGAN_KNOWLEDGE } from '../data/veganKnowledge.js';
+import {
+  buildGlossarioSocraticReply,
+  detectWeakVeganArgument,
+  getSiteKnowledgeSummary,
+  lookupGlossarioTerm,
+  SOCRATIC_TESTS,
+} from './socratic.js';
 import { buildEmptyTranscriptVerdict, clampString, sanitizeNoEmDash } from './verdict.js';
 
 const STOPWORDS = new Set([
@@ -1077,6 +1095,101 @@ function detectConceptRebuttal(userMessage) {
   return detectMatchingConceptRebuttals(userMessage)[0] || null;
 }
 
+function humanizeTechnicalText(text) {
+  return String(text || '')
+    .replace(/\bsenci[eê]ncia\b/gi, 'capacidade de sentir dor e medo')
+    .replace(/\bseres? sencientes?\b/gi, 'animais que sentem dor')
+    .replace(/\bsencientes?\b/gi, 'que sentem dor')
+    .replace(/\bespecismo\b/gi, 'diferença por espécie')
+    .replace(/\bantiespecista\b/gi, 'contra tratar diferente só pela espécie')
+    .replace(/\bantiespecismo\b/gi, 'ideia de não discriminar pela espécie')
+    .replace(/\bantropomorfism\w*\b/gi, 'achar que o bicho pensa igual a gente')
+    .replace(/\butilitarism\w*\b/gi, 'olhar pro que reduz mais sofrimento')
+    .replace(/\bbem[- ]estarism\w*\b/gi, 'focar só em diminuir o aperto')
+    .replace(/\bdeontol[oó]gic\w*\b/gi, 'de regra de respeito')
+    .replace(/\bpremissas?\b/gi, 'ideia')
+    .replace(/\bdicotomi\w*\b/gi, 'ideia de tudo ou nada')
+    .replace(/\bapelo [aà] natureza\b/gi, 'achar que natural é sempre certo')
+    .replace(/\bapelo [aà] tradi[cç][aã]o\b/gi, 'achar que só porque é antigo é certo')
+    .replace(/\bapelo [aà] autoridade\b/gi, 'usar só a opinião de alguém')
+    .replace(/\bapelo [aà] lei\b/gi, 'confundir lei com o que é justo')
+    .replace(/\bapelo [aà] futilidade\b/gi, 'achar que um só não muda nada')
+    .replace(/\bfal[aá]cia\b/gi, 'falha de lógica')
+    .replace(/\bDeclara[cç][aã]o de Cambridge\b/gi, 'ciência moderna')
+    .replace(/\bDeclara[cç][aã]o de Nova York\b/gi, 'estudos atuais')
+    .replace(/\bontol[oó]gic\w*\b/gi, 'básico')
+    .replace(/\bepist[eê]mic\w*\b/gi, 'sobre o que sabemos')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+const PROPER_NOUN_PREFIX_RE = /^(?:Brasil|Deus|Jesus|Hitler|Amaz[oô]nia|OMS|IA|IAs|B12|Alzheimer|Cambridge|Nova York)\b/;
+
+function lowercaseFirstSafe(text) {
+  const s = String(text || '').trim();
+  if (!s) return '';
+  if (PROPER_NOUN_PREFIX_RE.test(s)) return s;
+  if (/^[A-ZÀ-Ý](?![A-ZÀ-Ý])/.test(s)) {
+    return s.charAt(0).toLowerCase() + s.slice(1);
+  }
+  return s;
+}
+
+function findMatchingIntentNode(userMessage) {
+  const norm = normalizeText(userMessage);
+  if (!norm) return null;
+  for (const node of CONVERSATION_INTENT_NODES) {
+    if (node.id === 'INT_CONCEDE' && /\b(nao concordo|nao faz sentido|nao acho|nao tem razao|nao me convenceu|discordo|nada a ver)\b/.test(norm)) {
+      continue;
+    }
+    if (node.match.test(norm)) {
+      return node;
+    }
+  }
+  return null;
+}
+
+function findMatchingDialogueNodes(userMessage) {
+  const norm = normalizeText(userMessage);
+  if (!norm) return [];
+  const hits = [];
+  for (const node of DIALOGUE_NODES) {
+    const m = norm.match(node.match);
+    if (m) {
+      hits.push({ node, matchLen: (m[0] || '').length });
+    }
+  }
+  return hits
+    .sort((a, b) => b.matchLen - a.matchLen)
+    .map((x) => x.node);
+}
+
+function findLastDialogueNode(transcript) {
+  const aiTexts = transcript
+    .filter((t) => t.speaker === 'GEMINI' && t.text)
+    .slice()
+    .reverse();
+  const allNodes = [...DIALOGUE_NODES, ...CONVERSATION_INTENT_NODES];
+  for (const row of aiTexts) {
+    const norm = normalizeText(row.text);
+    for (const node of allNodes) {
+      const pool = [...(node.vegan || []), ...(node.critic || [])];
+      if (pool.some((txt) => norm.includes(normalizeText(txt).slice(0, 44)))) {
+        return node;
+      }
+    }
+  }
+  return null;
+}
+
+function getDialogueNodeById(id) {
+  return (
+    DIALOGUE_NODES.find((n) => n.id === id) ||
+    CONVERSATION_INTENT_NODES.find((n) => n.id === id) ||
+    null
+  );
+}
+
 function isNaturalPlainAnswer(rawText) {
   const clean = stripEntryCode(rawText);
   if (clean.length < 36) return false;
@@ -1104,7 +1217,13 @@ function pickUnusedVariant(candidates, priorAiTextsNorm, seed = 0) {
   return null;
 }
 
-function buildFollowUpQuestion({ isDevilAdvocate, remainingSec, seed, priorAiTextsNorm = [] }) {
+function buildFollowUpQuestion({
+  isDevilAdvocate,
+  remainingSec,
+  seed,
+  priorAiTextsNorm = [],
+  activeFamily = null,
+}) {
   if (remainingSec <= 25) {
     const closing = isDevilAdvocate
       ? 'Nosso tempo tá acabando: qual é o seu melhor argumento final pra me convencer?'
@@ -1113,28 +1232,62 @@ function buildFollowUpQuestion({ isDevilAdvocate, remainingSec, seed, priorAiTex
       ? 'Últimos segundos: qual é sua frase final?'
       : closing;
   }
-  const prompts = isDevilAdvocate
-    ? [
-        'Como você resolve isso na prática?',
-        'Onde você colocaria o limite?',
-        'Você levaria essa regra até o fim?',
-        'E se fosse uma escolha sua no dia a dia?',
-      ]
-    : [
-        'Se dá pra comer bem sem causar essa dor, por que continuar?',
-        'Você aceitaria essa mesma regra se fosse com um cachorro?',
-        'Onde você colocaria o limite do que é aceitável fazer com um animal?',
-        'Você usaria esse mesmo argumento em qualquer outra situação?',
-        'O que te faria mudar de ideia sobre esse ponto?',
-        'Qual critério você usaria para decidir quem merece proteção?',
-      ];
+
+  const familyPool =
+    activeFamily && FAMILY_FOLLOW_UPS[activeFamily]
+      ? FAMILY_FOLLOW_UPS[activeFamily][isDevilAdvocate ? 'devil' : 'vegan']
+      : null;
+  const socraticPool = isDevilAdvocate ? SOCRATIC_TESTS.devil : SOCRATIC_TESTS.vegan;
+  const prompts = [...(familyPool || []), ...socraticPool];
 
   const unused = pickUnusedVariant(prompts, priorAiTextsNorm, seed);
   return unused || prompts[Math.abs(seed) % prompts.length];
 }
 
-function formatCompactContext({ matchedArgs, matchedFallacies, matchedBiases, matchedEpi, matchedPolitical, avoidList }) {
+function firstCompleteSentence(text, maxLen = 175) {
+  const clean = String(text || '').trim();
+  if (!clean) return '';
+  const sentences = clean.split(/(?<=[.!?])\s+/).filter(Boolean);
+  const first = sentences.find((s) => !/\?$/.test(s)) || sentences[0] || clean;
+  if (first.length <= maxLen) return first;
+  const cut = first.slice(0, maxLen);
+  const lastSpace = cut.lastIndexOf(' ');
+  return `${(lastSpace > 60 ? cut.slice(0, lastSpace) : cut).trim()}...`;
+}
+
+function extractLastAiQuestion(transcript) {
+  const aiRows = transcript.filter((t) => t.speaker === 'GEMINI' && t.text).slice().reverse();
+  for (const row of aiRows) {
+    const parts = String(row.text).split(/(?<=[.!?])\s+/).map((s) => s.trim());
+    const q = [...parts].reverse().find((s) => s.endsWith('?'));
+    if (q) return q;
+  }
+  return null;
+}
+
+function formatCompactContext({
+  matchedArgs,
+  matchedFallacies,
+  matchedBiases,
+  matchedEpi,
+  matchedPolitical,
+  avoidList,
+  glossarioHit = null,
+  matchedPoliticaNodes = [],
+}) {
   const parts = [];
+  if (glossarioHit) {
+    parts.push(`Verbete do glossário oficial (${glossarioHit.term}): ${glossarioHit.def}`);
+  }
+  if (matchedPoliticaNodes.length > 0) {
+    parts.push(
+      'Objeções políticas/éticas (objecoes-politicas.html):\n' +
+        matchedPoliticaNodes
+          .slice(0, 2)
+          .map((n) => `- ${n.id}: ${n.vegan[0].slice(0, 220)}`)
+          .join('\n'),
+    );
+  }
   if (matchedArgs.length > 0) {
     parts.push(
       'Argumentos da base (use como fundamento, sem copiar roboticamente):\n' +
@@ -1154,11 +1307,12 @@ function formatCompactContext({ matchedArgs, matchedFallacies, matchedBiases, ma
     parts.push('Ética Para Iniciantes:\n' + matchedEpi.slice(0, 2).map((e) => `- ${e.slice(0, 160)}`).join('\n'));
   }
   if (matchedPolitical.length > 0) {
-    parts.push('Ética/Política:\n' + matchedPolitical.slice(0, 1).map((p) => `- ${p.slice(0, 160)}`).join('\n'));
+    parts.push('Ética/Política:\n' + matchedPolitical.slice(0, 2).map((p) => `- ${p.slice(0, 180)}`).join('\n'));
   }
   if (avoidList && avoidList.length > 0) {
     parts.push('Evite (argumentos fracos): ' + avoidList.slice(0, 4).map((a) => a.slice(0, 70)).join(' | '));
   }
+  parts.push(getSiteKnowledgeSummary());
   return parts.join('\n\n');
 }
 
@@ -1174,16 +1328,19 @@ export function buildOpeningReply({ topic, userStance, geminiStance }) {
 
   const top = ranked[0] || ALL_ENTRIES[0];
   const devilThread = devil ? matchDevilThread(topic) : null;
+  const veganThread = !devil ? matchDevilThread(topic) : null;
   let reply;
   if (devil) {
     if (devilThread) {
       reply = devilThread.opener;
     } else if (top && top.score > 4) {
       const cleanQ = stripEntryCode(top.q).replace(/\?+$/, '');
-      reply = `Eu discordo do seu lado nisso: pra mim, ${cleanQ.charAt(0).toLowerCase()}${cleanQ.slice(1)}. Por que você acha que isso não pesa?`;
+      reply = `Eu discordo do seu lado nisso: pra mim, ${lowercaseFirstSafe(cleanQ)}. Por que você acha que isso não pesa?`;
     } else {
       reply = DEVIL_ADVOCATE_OPENERS[topic.length % DEVIL_ADVOCATE_OPENERS.length];
     }
+  } else if (veganThread && VEGAN_TOPIC_OPENERS[veganThread.id]) {
+    reply = VEGAN_TOPIC_OPENERS[veganThread.id];
   } else {
     const topicConcept = detectConceptRebuttal(topic);
     if (topicConcept) {
@@ -1192,14 +1349,14 @@ export function buildOpeningReply({ topic, userStance, geminiStance }) {
         ? `${topicConcept.reply} Como você defende o seu lado diante disso?`
         : `${topicConcept.reply} Como você defende "${userStance}" diante disso?`;
     } else if (top.score > 2 && isNaturalPlainAnswer(top.a)) {
-      const rawCore = trimToConciseReply(top.a, 200);
+      const rawCore = humanizeTechnicalText(trimToConciseReply(top.a, 200));
       const core = /[.?!…]$/.test(rawCore) ? rawCore : `${rawCore}.`;
       const isGenericStance = /^(defendo|contesto|sim|nao|não)$/i.test(String(userStance || '').trim());
       reply = isGenericStance
         ? `${core} Como você sustenta sua posição diante disso?`
         : `${core} Como você defende "${userStance}" diante disso?`;
     } else {
-      reply = VEGAN_OPENERS_BY_CONCEPT[topic.length % VEGAN_OPENERS_BY_CONCEPT.length];
+      reply = NATURAL_OPENERS_VEGAN[topic.length % NATURAL_OPENERS_VEGAN.length] || VEGAN_OPENERS_BY_CONCEPT[0];
     }
   }
 
@@ -1355,12 +1512,6 @@ export function retrieveForTurn({
     usedSet.size +
     String(userMessage || '').length +
     (conceptHit ? conceptHit.id.length : 0);
-  const followUp = buildFollowUpQuestion({
-    isDevilAdvocate: devil,
-    remainingSec,
-    seed: followUpSeed,
-    priorAiTextsNorm,
-  });
 
   // Monta réplica simples, natural, coerente com o tema e antirrepetição.
   const plainEntry =
@@ -1369,8 +1520,30 @@ export function retrieveForTurn({
     ) || null;
   const fallbackPool = PIVOT_REPLIES;
 
+  const matchedIntent = findMatchingIntentNode(userMessage);
+  const matchedDialogueNodes = findMatchingDialogueNodes(userMessage);
+  const matchedPoliticaNodes = matchedDialogueNodes.filter((n) => n.id.startsWith('POL_'));
+  const glossarioHit = lookupGlossarioTerm(userMessage);
+  const weakVeganHit = devil ? detectWeakVeganArgument(userMessage) : null;
+  const lastNode = findLastDialogueNode(transcript);
+
+  const followUpFamily =
+    matchedDialogueNodes[0]?.family ||
+    activeFamily ||
+    lastNode?.family ||
+    null;
+  const followUp = buildFollowUpQuestion({
+    isDevilAdvocate: devil,
+    remainingSec,
+    seed: followUpSeed,
+    priorAiTextsNorm,
+    activeFamily: followUpFamily,
+  });
+
   let fallbackReply;
-  if (isMetaConfusion) {
+  if (glossarioHit) {
+    fallbackReply = buildGlossarioSocraticReply(glossarioHit, { isDevilAdvocate: devil });
+  } else if (isMetaConfusion) {
     if (devil) {
       const anchorLine = devilThread
         ? devilThread.turns[0]
@@ -1385,36 +1558,94 @@ export function retrieveForTurn({
         fallbackReply = `Deixa eu explicar de um jeito mais simples. ${anchorLine}`;
       }
     } else {
-      const anchor = activeFamily && FAMILY_FALLBACKS[activeFamily] ? FAMILY_FALLBACKS[activeFamily][0] : 'O meu ponto principal é simples: se o animal sente dor e hoje dá pra evitar isso, não faz sentido continuar.';
-      fallbackReply = `Deixa eu falar de um jeito mais simples. ${anchor} ${followUp}`;
+      const anchorNode = lastNode || (activeFamily ? DIALOGUE_NODES.find((n) => n.family === activeFamily) : null);
+      const anchor = anchorNode?.vegan?.[0] || (activeFamily && FAMILY_FALLBACKS[activeFamily]?.[0]) || 'Meu ponto é bem simples: se um animal sente dor e hoje dá pra comer bem sem causar isso, vale pensar em mudar.';
+      fallbackReply = `Desculpa se ficou confuso! Falando de um jeito mais simples: ${lowercaseFirstSafe(anchor)}`;
+    }
+  } else if (
+    matchedIntent &&
+    (matchedIntent.id === 'INT_GREET' ||
+      matchedIntent.id === 'INT_ABOUT_AI' ||
+      matchedIntent.id === 'INT_FEEL_JUDGED' ||
+      matchedIntent.id === 'INT_WRAP_UP' ||
+      matchedIntent.id === 'INT_SHORT_SHRUG' ||
+      matchedIntent.id === 'INT_PROVOKE_JOKE' ||
+      matchedIntent.id === 'INT_WHO_WON' ||
+      matchedIntent.id === 'INT_REPEAT_QUESTION' ||
+      matchedIntent.id === 'INT_SWITCH_TOPIC' ||
+      (matchedDialogueNodes.length === 0 &&
+        (matchedIntent.id === 'INT_CONCEDE' ||
+          matchedIntent.id === 'INT_HOW_TO_START' ||
+          matchedIntent.id === 'INT_SOURCES' ||
+          matchedIntent.id === 'INT_EXAMPLE_REQUEST' ||
+          matchedIntent.id === 'INT_COMPROMISE')))
+  ) {
+    if (matchedIntent.id === 'INT_REPEAT_QUESTION') {
+      const lastQ = extractLastAiQuestion(transcript);
+      fallbackReply = lastQ
+        ? `Claro! A última pergunta que eu fiz foi: ${lastQ}`
+        : (devil ? matchedIntent.critic[0] : matchedIntent.vegan[0]);
+    } else if (matchedIntent.id === 'INT_WHO_WON') {
+      const mom = computeLocalMomentum({
+        topic,
+        userStance,
+        geminiStance,
+        transcript,
+        detectedFallacy,
+        matchedCount: matchedArgs.length,
+      });
+      const lean =
+        mom.leader === 'USER'
+          ? 'até aqui você está segurando super bem os seus pontos!'
+          : mom.leader === 'GEMINI'
+            ? 'até aqui eu estou com uma pequena vantagem, mas dá tempo de virar fácil!'
+            : 'até aqui está bem equilibrado entre nós dois!';
+      fallbackReply = `O placar oficial sai no final quando o tempo acabar, mas ${lean} ${followUp}`;
+    } else {
+      const intentPool = devil ? matchedIntent.critic : matchedIntent.vegan;
+      const pickedIntent = pickUnusedVariant(intentPool, priorAiTextsNorm, followUpSeed) || intentPool[0];
+      if (remainingSec <= 25 && /\?\s*$/.test(pickedIntent) && matchedIntent.id !== 'INT_WRAP_UP') {
+        const statementOnly = pickedIntent.replace(/[^.?!]*\?\s*$/, '').trim();
+        fallbackReply = statementOnly ? `${statementOnly} ${followUp}` : pickedIntent;
+      } else {
+        fallbackReply = pickedIntent;
+      }
     }
   } else if (devil) {
     const userNorm = normalizeText(userMessage);
     const devilCandidates = [];
-    if (devilThread) {
-      // 1º: reage DIRETAMENTE ao ponto específico que o usuário acabou de levantar.
-      if (Array.isArray(devilThread.reactions)) {
-        for (const reaction of devilThread.reactions) {
-          if (reaction.match.test(userNorm)) {
-            devilCandidates.push(reaction.reply);
-          }
+    // 0º: se o usuário usou um argumento frágil de argumentos-ruins.html, contesta de forma socrática!
+    if (weakVeganHit) {
+      devilCandidates.push(weakVeganHit.reply);
+    }
+    // 1º: reage DIRETAMENTE ao ponto específico levantado dentro do tema ativo.
+    if (devilThread && Array.isArray(devilThread.reactions)) {
+      for (const reaction of devilThread.reactions) {
+        if (reaction.match.test(userNorm)) {
+          devilCandidates.push(reaction.reply);
         }
       }
+    }
+    // 2º: nós políticos ou de diálogo da mesma família do tema atual.
+    for (const node of matchedDialogueNodes) {
+      if (node.id.startsWith('POL_') || !activeFamily || node.family === activeFamily) {
+        devilCandidates.push(...(node.critic || []));
+      }
+    }
+    // 3º: sequência natural do tema ou pontes conectadas ao nó anterior.
+    if (devilThread) {
       devilCandidates.push(...devilThread.turns);
+    }
+    if (lastNode && Array.isArray(lastNode.next)) {
+      for (const nextId of lastNode.next) {
+        const nxt = getDialogueNodeById(nextId);
+        if (nxt && (!activeFamily || nxt.family === activeFamily)) {
+          devilCandidates.push(...(nxt.critic || []));
+        }
+      }
     }
     if (activeFamily && DEVIL_FAMILY_REBUTTALS[activeFamily]) {
       devilCandidates.push(...DEVIL_FAMILY_REBUTTALS[activeFamily]);
-    }
-    // Só puxa perguntas diretas da base se pertencerem à mesma família do tema, reformulando em 1ª pessoa.
-    const sameFamilyEntries = activeFamily
-      ? matchedArgs.filter((e) => e.family === activeFamily && !wasTextAlreadySaid(stripEntryCode(e.q), priorAiTextsNorm))
-      : [];
-    for (const entry of sameFamilyEntries.slice(0, 2)) {
-      const qClean = stripEntryCode(entry.q).replace(/\?+$/, '');
-      if (qClean.length >= 16) {
-        const lowerFirst = qClean.charAt(0).toLowerCase() + qClean.slice(1);
-        devilCandidates.push(`Pensa comigo num ponto que ainda me trava: ${lowerFirst}.`);
-      }
     }
 
     const pickedDevil = pickUnusedVariant(devilCandidates, priorAiTextsNorm, 0);
@@ -1430,38 +1661,94 @@ export function retrieveForTurn({
     } else {
       const devilFallback = pickUnusedVariant(
         [
-          `Entendo o que você disse sobre "${topic}", mas na vida real isso ainda me parece bem mais difícil de aplicar do que no papel.`,
-          'Mesmo com esse argumento, eu continuo achando que a gente cobra perfeição demais de quem só tenta tocar a vida normal.',
-          'Ainda não me convenceu: se eu não mudar nada hoje, sinceramente, qual é a diferença real que isso vai fazer amanhã?',
+          `Entendo o que você trouxe sobre "${topic}", mas no dia a dia isso ainda me parece bem mais difícil de colocar em prática.`,
+          'Mesmo com esse ponto, fico com a impressão de que a gente cobra demais de quem só tenta tocar a rotina normal.',
+          'Ainda não me convenceu de todo: na vida real, qual seria o primeiro passo simples que realmente funciona?',
         ],
         priorAiTextsNorm,
         followUpSeed,
       );
-      fallbackReply = `${devilFallback || 'Vamos pro ponto principal antes do tempo acabar.'} ${followUp}`;
+      fallbackReply = `${devilFallback || 'Vamos ao ponto principal antes do tempo acabar.'} ${followUp}`;
     }
   } else {
+    // Modo IA defendendo os animais: prioriza diálogos naturais, socráticos e conectados!
+    const primaryNode = matchedDialogueNodes[0] || null;
+    const secondaryNode =
+      matchedDialogueNodes.find((n) => primaryNode && n.id !== primaryNode.id && n.family !== primaryNode.family) ||
+      matchedDialogueNodes.find((n) => primaryNode && n.id !== primaryNode.id) ||
+      null;
+
     const coreCandidates = [];
+    for (const node of matchedDialogueNodes) {
+      coreCandidates.push(...(node.vegan || []));
+    }
     for (const hit of conceptMatches) {
       coreCandidates.push(hit.reply, ...(hit.alts || []));
     }
     if (detectedFallacy) {
       coreCandidates.push(detectedFallacy.counter);
     }
-    if (plainEntry) {
-      const core = trimToConciseReply(plainEntry.a, 220);
-      coreCandidates.push(/[.?!…]$/.test(core) ? core : `${core}.`);
-    }
-    if (bestEntry && FAMILY_FALLBACKS[bestEntry.family]) {
-      coreCandidates.push(...FAMILY_FALLBACKS[bestEntry.family]);
-    }
 
-    const pickedCore = pickUnusedVariant(coreCandidates, priorAiTextsNorm, 0);
-    if (pickedCore) {
-      // As respostas do bloco "discordancia-curta" e os pivots já terminam com pergunta.
-      fallbackReply = /\?\s*$/.test(pickedCore) ? pickedCore : `${pickedCore} ${followUp}`;
+    const pickedDirect = pickUnusedVariant(coreCandidates, priorAiTextsNorm, 0);
+    if (pickedDirect) {
+      let cleanDirect = humanizeTechnicalText(pickedDirect);
+      // Se o usuário trouxe DOIS argumentos distintos na mesma fala, responde ambos!
+      if (
+        secondaryNode &&
+        secondaryNode.vegan?.[0] &&
+        remainingSec > 25 &&
+        cleanDirect.length <= 320 &&
+        !wasTextAlreadySaid(secondaryNode.vegan[0], priorAiTextsNorm)
+      ) {
+        const mainBody = /\?\s*$/.test(cleanDirect)
+          ? cleanDirect.replace(/[^.?!]*\?\s*$/, '').trim()
+          : cleanDirect;
+        const secSentence = firstCompleteSentence(humanizeTechnicalText(secondaryNode.vegan[0]), 165);
+        const bridge = MULTI_POINT_BRIDGES[Math.abs(followUpSeed) % MULTI_POINT_BRIDGES.length];
+        if (mainBody && secSentence) {
+          cleanDirect = `${mainBody} ${bridge} ${lowercaseFirstSafe(secSentence)}`;
+        }
+      }
+
+      if (remainingSec <= 25 && /\?\s*$/.test(cleanDirect)) {
+        const statementOnly = cleanDirect.replace(/[^.?!]*\?\s*$/, '').trim();
+        fallbackReply = statementOnly ? `${statementOnly} ${followUp}` : cleanDirect;
+      } else if (/\?\s*$/.test(cleanDirect)) {
+        fallbackReply = cleanDirect;
+      } else {
+        fallbackReply = `${cleanDirect} ${followUp}`;
+      }
     } else {
-      const pivot = pickUnusedVariant(fallbackPool, priorAiTextsNorm, followUpSeed);
-      fallbackReply = pivot || fallbackPool[Math.abs(followUpSeed) % fallbackPool.length];
+      // Sem match novo direto: caminha pela ponte lógica do nó anterior!
+      const bridgeCandidates = [];
+      if (lastNode && Array.isArray(lastNode.next)) {
+        for (const nextId of lastNode.next) {
+          const nxt = getDialogueNodeById(nextId);
+          if (nxt && Array.isArray(nxt.vegan)) {
+            const bridge = NATURAL_BRIDGES[Math.abs(followUpSeed + nextId.charCodeAt(0)) % NATURAL_BRIDGES.length];
+            for (const v of nxt.vegan) {
+              bridgeCandidates.push(`${bridge} ${lowercaseFirstSafe(v)}`);
+            }
+          }
+        }
+      }
+      if (plainEntry) {
+        const humanized = humanizeTechnicalText(trimToConciseReply(plainEntry.a, 220));
+        bridgeCandidates.push(/[.?!…]$/.test(humanized) ? humanized : `${humanized}.`);
+      }
+      if (bestEntry && FAMILY_FALLBACKS[bestEntry.family]) {
+        bridgeCandidates.push(...FAMILY_FALLBACKS[bestEntry.family]);
+      }
+
+      const pickedBridge = pickUnusedVariant(bridgeCandidates, priorAiTextsNorm, followUpSeed);
+      if (pickedBridge) {
+        fallbackReply = /\?\s*$/.test(pickedBridge) ? pickedBridge : `${pickedBridge} ${followUp}`;
+      } else {
+        const gentle = pickUnusedVariant(GENTLE_SHORT_REPLIES, priorAiTextsNorm, followUpSeed)
+          || pickUnusedVariant(fallbackPool, priorAiTextsNorm, followUpSeed)
+          || NATURAL_OPENERS_VEGAN[0];
+        fallbackReply = gentle;
+      }
     }
   }
 
@@ -1472,6 +1759,8 @@ export function retrieveForTurn({
     matchedEpi,
     matchedPolitical,
     avoidList: devil ? [] : AVOID_INDEX,
+    glossarioHit,
+    matchedPoliticaNodes,
   });
 
   return {
@@ -1544,15 +1833,15 @@ export function computeLocalMomentum({
 
   let reason;
   if (detectedFallacy) {
-    reason = `Cuidado: ${detectedFallacy.label.toLowerCase()}`;
+    reason = `Vale refletir: ${detectedFallacy.label.toLowerCase()}`;
   } else if (leader === 'USER' && strongSignals > 0) {
     reason = 'Você respondeu com clareza e bons pontos';
   } else if (leader === 'GEMINI' && fallacyHits > 0) {
-    reason = 'Vale reforçar a lógica nesse ponto';
+    reason = 'Vale dar uma olhada na lógica desse ponto';
   } else if (leader === 'GEMINI') {
     reason = 'Tente responder direto ao ponto levantado';
   } else {
-    reason = 'Troca firme e equilibrada entre os lados';
+    reason = 'Conversa firme e equilibrada entre os lados';
   }
 
   return {
@@ -1585,6 +1874,7 @@ export function buildLocalVerdict({ topic, userStance, geminiStance, transcript 
   let gemComposure = 78;
 
   const seenFallacies = new Set();
+  const debatedFamilies = new Set();
   let substantiveTurns = 0;
   let confusionTurns = 0;
   let evidenceHits = 0;
@@ -1617,6 +1907,41 @@ export function buildLocalVerdict({ topic, userStance, geminiStance, transcript 
       continue;
     }
 
+    const intentHit = findMatchingIntentNode(cleanText);
+    const isSocialOnlyIntent =
+      intentHit &&
+      words <= 5 &&
+      (intentHit.id === 'INT_GREET' ||
+        intentHit.id === 'INT_ABOUT_AI' ||
+        intentHit.id === 'INT_WHO_WON' ||
+        intentHit.id === 'INT_REPEAT_QUESTION' ||
+        intentHit.id === 'INT_SWITCH_TOPIC');
+    if (isSocialOnlyIntent) {
+      continue;
+    }
+
+    const glossHit = lookupGlossarioTerm(cleanText);
+    const nodeHitsForTurn = findMatchingDialogueNodes(cleanText);
+    if (nodeHitsForTurn.length > 0) {
+      for (const nh of nodeHitsForTurn) {
+        if (nh.family && FAMILY_LABELS[nh.family]) {
+          debatedFamilies.add(nh.family);
+        }
+      }
+    }
+    const isValidConciseTurn =
+      Boolean(glossHit) ||
+      nodeHitsForTurn.length > 0 ||
+      Boolean(
+        intentHit &&
+          (intentHit.id === 'INT_CONCEDE' ||
+            intentHit.id === 'INT_HOW_TO_START' ||
+            intentHit.id === 'INT_SOURCES' ||
+            intentHit.id === 'INT_WRAP_UP' ||
+            intentHit.id === 'INT_EXAMPLE_REQUEST' ||
+            intentHit.id === 'INT_COMPROMISE'),
+      );
+
     const hit = detectFallacy(cleanText, { isUserDefendingVegan: devil });
     substantiveTurns += 1;
     const hasLogic = LOGIC_SIGNAL_RE.test(cleanText);
@@ -1634,7 +1959,7 @@ export function buildLocalVerdict({ topic, userStance, geminiStance, transcript 
     if (words >= 10) {
       userPersuasion += 4;
       userLogic += 2;
-    } else if (words < 5) {
+    } else if (words < 5 && !isValidConciseTurn) {
       userEvidence -= 4;
       userPersuasion -= 3;
       if (cracks.length < 3) {
@@ -1674,7 +1999,7 @@ export function buildLocalVerdict({ topic, userStance, geminiStance, transcript 
       const quoted = hit.matchedClause || cleanText;
       cracks.push({
         timestampSec: ts,
-        moment: sanitizeNoEmDash(clampString(`No trecho "${quoted}", apareceu "${hit.label.toLowerCase()}": ${hit.explanation}`, 230)),
+        moment: sanitizeNoEmDash(clampString(`No trecho "${quoted}", vale refletir sobre "${hit.label.toLowerCase()}": ${hit.explanation}`, 230)),
         counter: sanitizeNoEmDash(clampString(hit.counter, 220)),
       });
     }
@@ -1745,9 +2070,20 @@ export function buildLocalVerdict({ topic, userStance, geminiStance, transcript 
             : 'Empate equilibrado';
 
   const fallacySummary =
-    seenFallacies.size > 0
-      ? `foram apontados ${seenFallacies.size} pontos de atenção na lógica`
-      : 'não houve falácias claras nas suas falas';
+    seenFallacies.size === 1
+      ? 'foi apontado 1 ponto de atenção na lógica'
+      : seenFallacies.size > 1
+        ? `foram apontados ${seenFallacies.size} pontos de atenção na lógica`
+        : 'não houve falácias claras nas suas falas';
+
+  const themeLabels = [...debatedFamilies]
+    .slice(0, 3)
+    .map((f) => FAMILY_LABELS[f])
+    .filter(Boolean);
+  const themesClause =
+    themeLabels.length > 0
+      ? ` Passamos por ${themeLabels.join(', ')}.`
+      : '';
 
   const ruling =
     substantiveTurns === 0 && gibberishTurns > 0
@@ -1755,10 +2091,10 @@ export function buildLocalVerdict({ topic, userStance, geminiStance, transcript 
       : confusionTurns >= 2
         ? `Houve ${confusionTurns} momentos em que a conversa ficou confusa sobre "${topic}". Na próxima rodada, vale focar direto nas perguntas centrais do tema.`
         : winner === 'USER'
-          ? `Você fez ${substantiveTurns} falas diretas sobre "${topic}", trouxe ${evidenceHits > 0 ? 'exemplos concretos' : 'boa coerência'} e ${fallacySummary}. ${devil ? 'Defendeu bem os animais frente às objeções do crítico.' : 'Sustentou seu ponto com firmeza.'}`
+          ? `Você fez ${substantiveTurns} falas diretas sobre "${topic}", trouxe ${evidenceHits > 0 ? 'exemplos concretos' : 'boa coerência'} e ${fallacySummary}.${themesClause} ${devil ? 'Defendeu bem os animais frente às objeções do crítico.' : 'Sustentou seu ponto com firmeza.'}`
           : winner === 'GEMINI'
-            ? `Nas ${substantiveTurns} falas sobre "${topic}", ${fallacySummary}, e faltou mais exemplo concreto para virar a rodada. Veja abaixo os trechos exatos para fortalecer na revanche.`
-            : `Os dois lados fizeram uma troca equilibrada em "${topic}": ${fallacySummary} e houve ${evidenceHits} ${evidenceHits === 1 ? 'fala com exemplo ou referência prática' : 'falas com exemplos ou referências práticas'}. Uma resposta mais direta no trecho final pode desempatar na próxima.`;
+            ? `Nas ${substantiveTurns} falas sobre "${topic}", ${fallacySummary}, e faltou mais exemplo concreto para virar a rodada.${themesClause} Veja abaixo os trechos exatos para fortalecer na revanche.`
+            : `Os dois lados fizeram uma troca equilibrada em "${topic}": ${fallacySummary} e houve ${evidenceHits} ${evidenceHits === 1 ? 'fala com exemplo ou referência prática' : 'falas com exemplos ou referências práticas'}.${themesClause} Uma resposta mais direta no trecho final pode desempatar na próxima.`;
 
   // Escolhe a fala mais substantiva (ignorando "não entendi nada" e texto sem sentido).
   const candidateUsers = userRows.filter((r) => !detectMetaConfusion(r.text) && !detectGibberish(r.text));
