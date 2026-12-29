@@ -21,6 +21,14 @@ import {
 } from '../data/dialogueBank.js';
 import { VEGAN_KNOWLEDGE } from '../data/veganKnowledge.js';
 import {
+  applyTonePrefix,
+  buildClosingSummary,
+  detectConversationCallback,
+  detectUserTone,
+  ensureSingleEndingQuestion,
+  findTranscriptCallbacks,
+} from './megabrain.js';
+import {
   buildGlossarioSocraticReply,
   detectWeakVeganArgument,
   getSiteKnowledgeSummary,
@@ -1525,6 +1533,8 @@ export function retrieveForTurn({
   const matchedPoliticaNodes = matchedDialogueNodes.filter((n) => n.id.startsWith('POL_'));
   const glossarioHit = lookupGlossarioTerm(userMessage);
   const weakVeganHit = devil ? detectWeakVeganArgument(userMessage) : null;
+  const callbackHit = detectConversationCallback(transcript, userMessage, { isDevilAdvocate: devil });
+  const userTone = detectUserTone(userMessage);
   const lastNode = findLastDialogueNode(transcript);
 
   const followUpFamily =
@@ -1543,6 +1553,23 @@ export function retrieveForTurn({
   let fallbackReply;
   if (glossarioHit) {
     fallbackReply = buildGlossarioSocraticReply(glossarioHit, { isDevilAdvocate: devil });
+  } else if (
+    callbackHit &&
+    remainingSec > 20 &&
+    !wasTextAlreadySaid(callbackHit.reply, priorAiTextsNorm) &&
+    !isMetaConfusion
+  ) {
+    fallbackReply = callbackHit.reply;
+  } else if (
+    remainingSec <= 18 &&
+    !isMetaConfusion &&
+    (!matchedIntent || matchedIntent.id !== 'INT_WRAP_UP')
+  ) {
+    fallbackReply = buildClosingSummary({
+      transcript: [...transcript, { speaker: 'YOU', text: userMessage, timestampSec: 105 - remainingSec }],
+      isDevilAdvocate: devil,
+      topic,
+    });
   } else if (isMetaConfusion) {
     if (devil) {
       const anchorLine = devilThread
@@ -1752,6 +1779,10 @@ export function retrieveForTurn({
     }
   }
 
+  const polishedFallback = ensureSingleEndingQuestion(
+    applyTonePrefix(sanitizeNoEmDash(fallbackReply), userTone),
+  );
+
   const compactContext = formatCompactContext({
     matchedArgs,
     matchedFallacies,
@@ -1770,8 +1801,10 @@ export function retrieveForTurn({
     matchedBiases,
     matchedEpi,
     detectedFallacy,
-    compactContext,
-    fallbackReply: sanitizeNoEmDash(fallbackReply),
+    compactContext: callbackHit
+      ? `Callback de coerência detectado (priorize citar com respeito): ${callbackHit.reply}\n\n${compactContext}`
+      : compactContext,
+    fallbackReply: polishedFallback,
     usedKeys: nextUsedKeys,
     isDevilAdvocate: devil,
   };
@@ -2013,6 +2046,39 @@ export function buildLocalVerdict({ topic, userStance, geminiStance, transcript 
     userLogic -= 12;
     userEvidence -= 14;
     userPersuasion -= 12;
+  }
+
+  // Detecta tensões / contradições reais entre falas diferentes do próprio usuário.
+  const transcriptCallbacks = findTranscriptCallbacks(transcript, { isDevilAdvocate: devil });
+  for (const cb of transcriptCallbacks) {
+    if (cracks.length >= 3) break;
+    userLogic -= 5;
+    cracks.push({
+      timestampSec: Math.max(0, Math.min(durationSec, Math.round(cb.laterTs || 0))),
+      moment: sanitizeNoEmDash(
+        clampString(
+          `Entre "${cb.earlierQuote}" e "${cb.laterQuote}": ${cb.verdictNote}`,
+          230,
+        ),
+      ),
+      counter: 'Tente manter um único critério claro do início ao fim para deixar sua defesa muito mais firme.',
+    });
+  }
+
+  // Em modo crítico (usuário defendendo os animais), sinaliza argumentos frágeis de argumentos-ruins.html.
+  if (devil) {
+    for (const row of userRows) {
+      if (cracks.length >= 3) break;
+      const weak = detectWeakVeganArgument(row.text);
+      if (weak) {
+        userEvidence -= 4;
+        cracks.push({
+          timestampSec: Math.max(0, Math.min(durationSec, Math.round(row.timestampSec || 0))),
+          moment: sanitizeNoEmDash(clampString(`No trecho "${row.text.trim()}", esse atalho argumentativo é fácil de rebater.`, 220)),
+          counter: sanitizeNoEmDash(clampString(weak.reply, 220)),
+        });
+      }
+    }
   }
 
   // Só cria um ponto de melhoria genérico se não houver falhas específicas já apontadas.

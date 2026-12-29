@@ -15,6 +15,7 @@ import {
   MULTI_POINT_BRIDGES,
   VEGAN_TOPIC_OPENERS,
 } from './dialogueScenariosMore.js';
+import { MEGABRAIN_SCENARIOS } from './megabrainScenarios.js';
 import { POLITICAS_NODES } from './politicasBank.js';
 
 export const CONVERSATION_INTENT_NODES = [...BASE_INTENT_NODES, ...EXTRA_CONVERSATION_INTENTS];
@@ -523,5 +524,6 @@ export const DIALOGUE_NODES = [
   ...EXTRA_DIALOGUE_NODES,
   ...DEEP_DIALOGUE_NODES,
   ...POLITICAS_NODES,
+  ...MEGABRAIN_SCENARIOS,
 ];
 
