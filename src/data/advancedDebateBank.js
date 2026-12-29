@@ -11,7 +11,7 @@ export const ADVANCED_DEBATE_NODES = [
   {
     id: 'ADV_HUME',
     family: 'C',
-    match: /\b(lei de hume|falacia naturalista|ge moore|g e moore|ser ao dever|do e ao deve|is ought|fato e valor|normatividade|descritivo e normativo)\b/i,
+    match: /\b(hume|lei de hume|falacia naturalista|ge moore|g e moore|do ser nao sai|ser nao gera dever|ser ao dever|do e ao deve|is ought|fato e valor|normatividade|descritivo e normativo)\b/i,
     vegan: [
       'Você foi direto ao ponto mais preciso: descrever um fato biológico ou evolutivo não cria, sozinho, um dever moral. A ponte que falta é uma premissa de valor simples e difícil de rejeitar: evitar sofrimento grave sem necessidade é bom. Como você responderia a quem aceita essa premissa de valor junto com o fato de que animais sentem dor?',
     ],
@@ -95,7 +95,7 @@ export const ADVANCED_DEBATE_NODES = [
   {
     id: 'ADV_REFORM_VS_ABOLITION',
     family: 'B',
-    match: /\b(reforma ou abolicao|reformismo|abolicionismo|francione|gary francione|welfarismo|novas reformas|jaula maior|welfare washing|humane washing)\b/i,
+    match: /\b(reforma ou abolicao|abolicao|reformismo|abolicionismo|bem estarismo|bem estarista|francione|gary francione|welfarismo|novas reformas|jaula maior|welfare washing|humane washing)\b/i,
     vegan: [
       'Esse é um debate interno super sério entre defensores dos animais! O risco real do reformismo é legitimar o consumo com selos confortáveis; o risco do abolicionismo puro é perder ganhos imediatos para bilhões de animais que sofrem agora. Como medir empiricamente qual estratégia reduz mais sofrimento ao longo de dez anos?',
     ],

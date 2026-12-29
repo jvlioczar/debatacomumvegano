@@ -132,7 +132,7 @@ export const MEGABRAIN_SCENARIOS = [
   {
     id: 'MB_SITE_META',
     family: 'E',
-    match: /\b(de onde vem|qual a fonte do site|como funciona esse|como funciona o app|que site e esse|quem fez esse site|pelos animais)\b/i,
+    match: /\b(de onde vem (?:esse site|o site|esse app|o app|a base|essas respostas|esses dados|isso tudo)|qual a fonte do site|como funciona esse|como funciona o app|que site e esse|quem fez esse site|pelos animais)\b/i,
     vegan: [
       'Este app usa como base o Guia Pelos Animais, que reúne mais de 300 objeções reais, 29 visões políticas e éticas, falácias, vieses e um glossário com 756 verbetes pra você treinar conversas de verdade em português simples. Qual assunto você quer testar comigo agora?',
     ],

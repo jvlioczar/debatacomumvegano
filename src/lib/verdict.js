@@ -71,6 +71,13 @@ export function buildEmptyTranscriptVerdict() {
       caption: 'Nenhuma troca registrada nesta rodada.',
     },
     talkingPoints: [],
+    turnReviews: [],
+    stats: {
+      acertos: 0,
+      falacias: 0,
+      acordos: 0,
+      turnos: 0,
+    },
   };
 }
 
@@ -156,6 +163,54 @@ export function normalizeVerdict(raw, durationSec) {
         .slice(0, 5)
     : [];
 
+  const VALID_TURN_CATEGORIES = new Set([
+    'acerto',
+    'acordo',
+    'falacia',
+    'desvio',
+    'curta',
+    'confusa',
+    'repeticao',
+    'neutra',
+  ]);
+
+  const turnReviews = Array.isArray(raw?.turnReviews)
+    ? raw.turnReviews
+        .slice(0, 30)
+        .map((item) => {
+          const category = VALID_TURN_CATEGORIES.has(item?.category) ? item.category : 'neutra';
+          const tags = Array.isArray(item?.tags)
+            ? item.tags
+                .map((t) => sanitizeNoEmDash(clampString(t, 40)))
+                .filter(Boolean)
+                .slice(0, 5)
+            : [];
+          const sourceRef = item?.sourceRef
+            ? sanitizeNoEmDash(clampString(item.sourceRef, 80))
+            : null;
+          return {
+            timestampSec: Math.max(0, Math.min(maxSec, Math.round(safeNumber(item?.timestampSec, 0)))),
+            userText: sanitizeNoEmDash(clampString(item?.userText || '', 320)),
+            aiReply: sanitizeNoEmDash(clampString(item?.aiReply || '', 360)),
+            category,
+            tags,
+            note: sanitizeNoEmDash(clampString(item?.note || '', 240)),
+            sourceRef,
+          };
+        })
+        .filter((tr) => tr.userText.length > 0)
+    : [];
+
+  const computedAcertos = turnReviews.filter((r) => r.category === 'acerto').length;
+  const computedFalacias = turnReviews.filter((r) => r.category === 'falacia' || r.category === 'desvio').length;
+  const computedAcordos = turnReviews.filter((r) => r.category === 'acordo').length;
+  const stats = {
+    acertos: Math.max(0, Math.round(safeNumber(raw?.stats?.acertos, computedAcertos))),
+    falacias: Math.max(0, Math.round(safeNumber(raw?.stats?.falacias, computedFalacias))),
+    acordos: Math.max(0, Math.round(safeNumber(raw?.stats?.acordos, computedAcordos))),
+    turnos: Math.max(0, Math.round(safeNumber(raw?.stats?.turnos, turnReviews.length))),
+  };
+
   return {
     winner,
     headline: sanitizeNoEmDash(clampString(raw?.headline || 'Rodada encerrada', 90)),
@@ -164,5 +219,7 @@ export function normalizeVerdict(raw, durationSec) {
     cracks,
     spiciestExchange,
     talkingPoints,
+    turnReviews,
+    stats,
   };
 }

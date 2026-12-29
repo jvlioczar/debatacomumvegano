@@ -1,36 +1,32 @@
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
-*/
-import { useEffect, useRef, useState } from 'react';
+ */
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   formatClock,
   formatVerdictMarkdown,
   notesFilename,
-  verdictCardFilename,
 } from '../lib/export';
 import {
-  createVerdictVideoRenderer,
-  downloadVerdictVideoMp4,
-  ensureVerdictFontsLoaded,
-  MAX_VIDEO_DURATION_SEC,
-  prefetchVerdictCaptionAlignment,
-  PREVIEW_HEIGHT,
-  PREVIEW_WIDTH,
-  type VerdictVideoRenderer,
-} from '../lib/verdictCard';
+  downloadShareVerdictPng,
+  ensureShareCardFontsLoaded,
+  renderShareVerdictCard,
+  SHARE_CARD_SIZES,
+  shareShareVerdictPng,
+  type ShareCardFormat,
+} from '../lib/shareVerdictCard';
 import type {
-  AlignedCaptionSegment,
   HighlightAudioClip,
   JudgeVerdict,
   RoundConfig,
+  TurnReviewCategory,
 } from '../types';
 import {
   CheckIcon,
   CopyIcon,
   DownloadIcon,
-  PauseIcon,
-  PlayIcon,
+  ShareIcon,
   SwapIcon,
 } from './Icons';
 
@@ -41,7 +37,7 @@ interface PostStageProps {
   loading: boolean;
   error: string | null;
   keyError?: boolean;
-  highlightClip: HighlightAudioClip | null;
+  highlightClip?: HighlightAudioClip | null;
   onRetryJudge: () => void;
   onChangeApiKey?: () => void;
   onRematch: () => void;
@@ -49,44 +45,57 @@ interface PostStageProps {
   onNewTopic: () => void;
 }
 
+type ReviewFilter = 'todas' | 'acertos' | 'falacias' | 'acordos';
+
 const VERDICT_LOADING_STEPS: Array<{
   headline: string;
   detail: string;
-  clipNote: string;
+  cardNote: string;
 }> = [
   {
     headline: 'Revisando a rodada…',
-    detail: 'Relendo cada afirmação, desvio e réplica da transcrição.',
-    clipNote: 'Buscando os momentos mais fortes da troca…',
-  },
-  {
-    headline: 'Separando o trecho mais quente…',
-    detail: 'Isolando o confronto mais direto e interessante da rodada.',
-    clipNote: 'Preparando o corte do destaque vertical…',
+    detail: 'Relendo cada fala, argumento e resposta registrada.',
+    cardNote: 'Separando acertos, falácias e acordos…',
   },
   {
     headline: 'Avaliando os dois lados…',
     detail: 'Comparando lógica, evidência, persuasão e firmeza lado a lado.',
-    clipNote: 'Ajustando os tempos do trecho principal…',
+    cardNote: 'Preparando o placar final…',
   },
   {
-    headline: 'Montando seu vídeo vertical…',
-    detail: 'Preparando o clipe 9:16 com legendas sincronizadas.',
-    clipNote: 'Gerando a prévia pronta para compartilhar…',
-  },
-  {
-    headline: 'Apontando brechas nos argumentos…',
-    detail: 'Identificando onde cada posição abriu espaço para réplica.',
-    clipNote: 'Carregando áudio do trecho selecionado…',
+    headline: 'Apontando brechas e acertos…',
+    detail: 'Montando a revisão fala por fala para o seu relatório.',
+    cardNote: 'Desenhando seu cartão para compartilhar…',
   },
   {
     headline: 'Finalizando o veredito…',
-    detail: 'Concluindo o placar, os pontos práticos e o vídeo final.',
-    clipNote: 'Quase pronto — seu resumo aparece a seguir…',
+    detail: 'Concluindo o resumo, os pontos práticos e a imagem PNG.',
+    cardNote: 'Quase pronto para baixar ou mandar no WhatsApp…',
   },
 ];
 
-const LOADING_STEP_INTERVAL_MS = 2700;
+const LOADING_STEP_INTERVAL_MS = 2400;
+
+function categoryLabel(category: TurnReviewCategory): string {
+  switch (category) {
+    case 'acerto':
+      return 'Acerto';
+    case 'acordo':
+      return 'Acordo';
+    case 'falacia':
+      return 'Falácia';
+    case 'desvio':
+      return 'Desvio';
+    case 'curta':
+      return 'Curta';
+    case 'confusa':
+      return 'Esclarecimento';
+    case 'repeticao':
+      return 'Repetição';
+    default:
+      return 'Observação';
+  }
+}
 
 export function PostStage({
   config,
@@ -95,7 +104,6 @@ export function PostStage({
   loading,
   error,
   keyError,
-  highlightClip,
   onRetryJudge,
   onChangeApiKey,
   onRematch,
@@ -105,124 +113,44 @@ export function PostStage({
   const [revealed, setRevealed] = useState(false);
   const [loadingStepIdx, setLoadingStepIdx] = useState(0);
   const [copied, setCopied] = useState(false);
-  const [exportingVideo, setExportingVideo] = useState(false);
-  const [exportPhase, setExportPhase] = useState<'syncing' | 'rendering'>('syncing');
-  const [exportProgress, setExportProgress] = useState(0);
+  const [cardFormat, setCardFormat] = useState<ShareCardFormat>('stories');
+  const [shareBusy, setShareBusy] = useState(false);
+  const [shareNote, setShareNote] = useState<string | null>(null);
   const [exportError, setExportError] = useState<string | null>(null);
+  const [reviewFilter, setReviewFilter] = useState<ReviewFilter>('todas');
 
-  const audioRef = useRef<HTMLAudioElement | null>(null);
   const previewCanvasRef = useRef<HTMLCanvasElement | null>(null);
-  const rendererRef = useRef<VerdictVideoRenderer | null>(null);
-  const alignedSegmentsRef = useRef<AlignedCaptionSegment[]>([]);
-  const [playing, setPlaying] = useState(false);
-  const [hasInteractedPreview, setHasInteractedPreview] = useState(false);
-  const [audioTime, setAudioTime] = useState(0);
-  const [audioDuration, setAudioDuration] = useState(
-    highlightClip ? Math.min(MAX_VIDEO_DURATION_SEC, highlightClip.durationSec) : 6,
-  );
-  const [captionSyncState, setCaptionSyncState] = useState<'idle' | 'syncing' | 'synced' | 'approx'>('idle');
 
-  // Instantiate the shared 9:16 canvas renderer synchronously (~0ms load impact)
-  // and kick off non-blocking Gemini 4 Hydrogen caption alignment in the background.
   useEffect(() => {
-    setAudioDuration(
-      highlightClip ? Math.min(MAX_VIDEO_DURATION_SEC, highlightClip.durationSec) : 6,
-    );
-    setAudioTime(0);
-    setPlaying(false);
-    setHasInteractedPreview(false);
-    alignedSegmentsRef.current = [];
+    setReviewFilter('todas');
+    setShareNote(null);
+    setExportError(null);
+  }, [verdict]);
 
-    if (loading || error || !verdict) {
-      rendererRef.current = null;
-      setCaptionSyncState('idle');
-      return;
-    }
-
+  // Renderiza prévia nítida do cartão de resultado em 9:16 ou 1:1.
+  useEffect(() => {
+    if (loading || error || !verdict) return;
     let cancelled = false;
-    const renderer = createVerdictVideoRenderer({
-      verdict,
-      config,
-      highlightClip,
-      width: PREVIEW_WIDTH,
-      height: PREVIEW_HEIGHT,
-    });
-    rendererRef.current = renderer;
 
-    const paintNow = () => {
+    const paint = () => {
       const canvas = previewCanvasRef.current;
-      const ctx = canvas?.getContext('2d', { alpha: false });
-      if (!ctx) return;
-      const audio = audioRef.current;
-      const t = audio ? audio.currentTime : 0;
-      const isIdle = !audio || (audio.paused && t < 0.02);
-      renderer.drawFrame(ctx, t, { idlePreview: isIdle });
+      if (!canvas) return;
+      renderShareVerdictCard(canvas, {
+        format: cardFormat,
+        verdict,
+        config,
+      });
     };
 
-    paintNow();
-
-    void ensureVerdictFontsLoaded().then(() => {
-      if (cancelled) return;
-      renderer.rebakeStaticLayer();
-      paintNow();
+    paint();
+    void ensureShareCardFontsLoaded().then(() => {
+      if (!cancelled) paint();
     });
-
-    const canAlign = Boolean(
-      highlightClip &&
-        highlightClip.bytes.byteLength > 44 &&
-        (highlightClip.userRms.length > 0 ||
-          highlightClip.geminiRms.length > 0 ||
-          highlightClip.transcriptHints.length > 0),
-    );
-    if (canAlign && highlightClip) {
-      setCaptionSyncState('syncing');
-      void prefetchVerdictCaptionAlignment(config, highlightClip).then((segments) => {
-        if (cancelled) return;
-        if (segments.length > 0) {
-          alignedSegmentsRef.current = segments;
-          renderer.setAlignedSegments(segments);
-          paintNow();
-          setCaptionSyncState('synced');
-        } else {
-          setCaptionSyncState('approx');
-        }
-      });
-    } else {
-      setCaptionSyncState('idle');
-    }
 
     return () => {
       cancelled = true;
     };
-  }, [loading, error, verdict, config, highlightClip]);
-
-  // Smooth 60fps canvas animation synced directly to <audio>.currentTime while playing
-  useEffect(() => {
-    if (!playing) return;
-    let rafId = 0;
-    const step = () => {
-      const audio = audioRef.current;
-      const renderer = rendererRef.current;
-      const canvas = previewCanvasRef.current;
-      const ctx = canvas?.getContext('2d', { alpha: false });
-      if (audio && renderer && ctx) {
-        const t = audio.currentTime;
-        if (t >= renderer.durationSec) {
-          audio.pause();
-          audio.currentTime = 0;
-          setAudioTime(0);
-          setPlaying(false);
-          renderer.drawFrame(ctx, 0, { idlePreview: true });
-          return;
-        }
-        setAudioTime(t);
-        renderer.drawFrame(ctx, t, { idlePreview: false });
-      }
-      rafId = window.requestAnimationFrame(step);
-    };
-    rafId = window.requestAnimationFrame(step);
-    return () => window.cancelAnimationFrame(rafId);
-  }, [playing]);
+  }, [loading, error, verdict, config, cardFormat]);
 
   useEffect(() => {
     if (!verdict) {
@@ -233,34 +161,43 @@ export function PostStage({
     return () => window.cancelAnimationFrame(raf);
   }, [verdict]);
 
-  const togglePlay = () => {
-    const audio = audioRef.current;
-    if (!audio || !highlightClip) return;
-    if (audio.paused) {
-      const maxDur = rendererRef.current?.durationSec ?? audioDuration;
-      if (audio.currentTime >= maxDur - 0.05) {
-        audio.currentTime = 0;
-      }
-      setHasInteractedPreview(true);
-      void audio.play().catch(() => setPlaying(false));
-    } else {
-      audio.pause();
+  useEffect(() => {
+    if (!loading) {
+      setLoadingStepIdx(0);
+      return;
     }
-  };
+    setLoadingStepIdx(0);
+    const id = window.setInterval(() => {
+      setLoadingStepIdx((prev) => (prev + 1) % VERDICT_LOADING_STEPS.length);
+    }, LOADING_STEP_INTERVAL_MS);
+    return () => window.clearInterval(id);
+  }, [loading]);
 
-  const handleScrub = (nextRatio: number) => {
-    const audio = audioRef.current;
-    const total = audioDuration || highlightClip?.durationSec || rendererRef.current?.durationSec || 0;
-    if (!audio || total <= 0) return;
-    const target = Math.max(0, Math.min(total, nextRatio * total));
-    audio.currentTime = target;
-    setAudioTime(target);
-    setHasInteractedPreview(true);
-    const ctx = previewCanvasRef.current?.getContext('2d', { alpha: false });
-    if (ctx && rendererRef.current) {
-      rendererRef.current.drawFrame(ctx, target, { idlePreview: false });
+  const turnReviews = verdict?.turnReviews ?? [];
+
+  const filterCounts = useMemo(() => {
+    const acertos = turnReviews.filter((r) => r.category === 'acerto').length;
+    const falacias = turnReviews.filter(
+      (r) => r.category === 'falacia' || r.category === 'desvio',
+    ).length;
+    const acordos = turnReviews.filter((r) => r.category === 'acordo').length;
+    return { todas: turnReviews.length, acertos, falacias, acordos };
+  }, [turnReviews]);
+
+  const filteredReviews = useMemo(() => {
+    if (reviewFilter === 'acertos') {
+      return turnReviews.filter((r) => r.category === 'acerto');
     }
-  };
+    if (reviewFilter === 'falacias') {
+      return turnReviews.filter(
+        (r) => r.category === 'falacia' || r.category === 'desvio',
+      );
+    }
+    if (reviewFilter === 'acordos') {
+      return turnReviews.filter((r) => r.category === 'acordo');
+    }
+    return turnReviews;
+  }, [turnReviews, reviewFilter]);
 
   const handleCopyNotes = async () => {
     if (!verdict) return;
@@ -274,7 +211,7 @@ export function PostStage({
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1600);
     } catch {
-      // Clipboard blocked in restricted contexts.
+      // Clipboard indisponível neste contexto.
     }
   };
 
@@ -293,110 +230,46 @@ export function PostStage({
     document.body.appendChild(link);
     link.click();
     link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
-  const exportAbortRef = useRef<AbortController | null>(null);
-
-  useEffect(() => {
-    return () => {
-      exportAbortRef.current?.abort();
-    };
-  }, []);
+  const handleShareCard = async () => {
+    if (!verdict || shareBusy) return;
+    setShareBusy(true);
+    setExportError(null);
+    setShareNote(null);
+    try {
+      const outcome = await shareShareVerdictPng(cardFormat, verdict, config);
+      if (outcome === 'shared') {
+        setShareNote('Imagem compartilhada!');
+      } else if (outcome === 'downloaded') {
+        setShareNote('PNG salvo no dispositivo para enviar no WhatsApp ou Instagram.');
+      }
+    } catch (err) {
+      setExportError(
+        err instanceof Error ? err.message : 'Não foi possível compartilhar a imagem.',
+      );
+    } finally {
+      setShareBusy(false);
+    }
+  };
 
   const handleDownloadCardPng = async () => {
-    if (!verdict) return;
+    if (!verdict || shareBusy) return;
+    setShareBusy(true);
     setExportError(null);
+    setShareNote(null);
     try {
-      await ensureVerdictFontsLoaded();
-      const canvas = document.createElement('canvas');
-      canvas.width = 720;
-      canvas.height = 1280;
-      const ctx = canvas.getContext('2d', { alpha: false });
-      if (!ctx) throw new Error('Não foi possível gerar a imagem.');
-      const renderer = createVerdictVideoRenderer({
-        verdict,
-        config,
-        highlightClip: null,
-        width: 720,
-        height: 1280,
-      });
-      renderer.drawFrame(ctx, 0, { idlePreview: true });
-      const blob = await new Promise<Blob | null>((resolve) =>
-        canvas.toBlob((b) => resolve(b), 'image/png'),
-      );
-      if (!blob) throw new Error('Falha ao exportar PNG.');
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = verdictCardFilename(config.topic);
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      await downloadShareVerdictPng(cardFormat, verdict, config);
+      setShareNote(`PNG ${cardFormat === 'stories' ? '9:16' : '1:1'} baixado.`);
     } catch (err) {
       setExportError(
         err instanceof Error ? err.message : 'Não foi possível baixar o cartão em PNG.',
       );
-    }
-  };
-
-  const handleDownloadVideo = async () => {
-    if (!verdict || exportingVideo) return;
-    if (!highlightClip) {
-      await handleDownloadCardPng();
-      return;
-    }
-    // Pause live preview audio cleanly during export so it doesn't play simultaneously.
-    const audio = audioRef.current;
-    if (audio && !audio.paused) {
-      audio.pause();
-    }
-    const controller = new AbortController();
-    exportAbortRef.current = controller;
-    setExportingVideo(true);
-    setExportPhase(alignedSegmentsRef.current.length > 0 ? 'rendering' : 'syncing');
-    setExportProgress(0);
-    setExportError(null);
-    try {
-      await downloadVerdictVideoMp4(
-        verdict,
-        config,
-        highlightClip,
-        (ratio, phase) => {
-          if (controller.signal.aborted) return;
-          if (phase) setExportPhase(phase);
-          setExportProgress(Math.round(ratio * 100));
-        },
-        alignedSegmentsRef.current.length > 0 ? alignedSegmentsRef.current : undefined,
-        controller.signal,
-      );
-    } catch (err) {
-      if (controller.signal.aborted) return;
-      setExportError(
-        err instanceof Error ? err.message : 'Não foi possível exportar o vídeo vertical.',
-      );
     } finally {
-      if (exportAbortRef.current === controller) {
-        exportAbortRef.current = null;
-      }
-      if (!controller.signal.aborted) {
-        setExportingVideo(false);
-      }
+      setShareBusy(false);
     }
   };
-
-  useEffect(() => {
-    if (!loading) {
-      setLoadingStepIdx(0);
-      return;
-    }
-    setLoadingStepIdx(0);
-    const id = window.setInterval(() => {
-      setLoadingStepIdx((prev) => (prev + 1) % VERDICT_LOADING_STEPS.length);
-    }, LOADING_STEP_INTERVAL_MS);
-    return () => window.clearInterval(id);
-  }, [loading]);
 
   if (loading) {
     const activeStep = VERDICT_LOADING_STEPS[loadingStepIdx];
@@ -442,10 +315,10 @@ export function PostStage({
             ))}
           </section>
 
-          <section className="highlight-panel" aria-label="Carregando trecho mais quente">
-            <h2 className="section-h2">Trecho mais quente</h2>
-            <p key={`clip-${loadingStepIdx}`} className="loading-clip-note loading-status-swap">
-              {activeStep.clipNote}
+          <section className="highlight-panel" aria-label="Preparando cartão de resultado">
+            <h2 className="section-h2">Cartão para compartilhar</h2>
+            <p key={`card-${loadingStepIdx}`} className="loading-clip-note loading-status-swap">
+              {activeStep.cardNote}
             </p>
             <div className="loading-stack">
               <div className="loading-line" style={{ width: '90%' }} />
@@ -464,7 +337,7 @@ export function PostStage({
         <h1 className="display-h1 verdict-h1 is-draw">Rodada encerrada</h1>
         {keyError && onChangeApiKey ? (
           <div className="system-banner has-action post-error-banner" role="alert">
-            <span>{error || 'Erro na chave API ao avaliar esta rodada.'}</span>
+            <span>{error || 'Erro ao avaliar esta rodada.'}</span>
             <button
               type="button"
               className="secondary-btn banner-action-btn"
@@ -505,7 +378,11 @@ export function PostStage({
         ? 'A IA VENCEU'
         : 'EMPATE TÉCNICO';
 
-  const progressRatio = audioDuration > 0 ? Math.min(1, audioTime / audioDuration) : 0;
+  const acertosCount = verdict.stats?.acertos ?? filterCounts.acertos;
+  const falaciasCount = verdict.stats?.falacias ?? filterCounts.falacias;
+  const acordosCount = verdict.stats?.acordos ?? filterCounts.acordos;
+
+  const formatMeta = SHARE_CARD_SIZES[cardFormat];
 
   return (
     <div className="stage-enter post-stage">
@@ -522,6 +399,22 @@ export function PostStage({
       </div>
       <h1 className={`display-h1 verdict-h1 ${winnerClass}`}>{verdict.headline}</h1>
       <p className="verdict-ruling">{verdict.ruling}</p>
+
+      {turnReviews.length > 0 ? (
+        <div className="verdict-stats-strip" aria-label="Resumo da rodada">
+          <span className="verdict-stat-item is-acerto">
+            {acertosCount} {acertosCount === 1 ? 'acerto' : 'acertos'}
+          </span>
+          <span className="meta-sep" aria-hidden="true">·</span>
+          <span className="verdict-stat-item is-falacia">
+            {falaciasCount} {falaciasCount === 1 ? 'falácia ou desvio' : 'falácias ou desvios'}
+          </span>
+          <span className="meta-sep" aria-hidden="true">·</span>
+          <span className="verdict-stat-item is-acordo">
+            {acordosCount} {acordosCount === 1 ? 'acordo' : 'acordos'}
+          </span>
+        </div>
+      ) : null}
 
       <div className="post-top-grid">
         <div className="post-main-col">
@@ -623,171 +516,145 @@ export function PostStage({
               <p className="empty-section-line">Nenhum ponto registrado nesta rodada.</p>
             )}
           </section>
+
+          {turnReviews.length > 0 ? (
+            <section className="post-section is-review" aria-label="Revisão fala por fala">
+              <div className="section-heading-row">
+                <h2 className="section-h2">Revisão fala por fala</h2>
+                <div className="review-filter-row" role="tablist" aria-label="Filtrar falas">
+                  {(
+                    [
+                      ['todas', `Todas (${filterCounts.todas})`],
+                      ['acertos', `Acertos (${filterCounts.acertos})`],
+                      ['falacias', `Falácias e desvios (${filterCounts.falacias})`],
+                      ['acordos', `Acordos (${filterCounts.acordos})`],
+                    ] as Array<[ReviewFilter, string]>
+                  ).map(([key, label]) => (
+                    <button
+                      key={key}
+                      type="button"
+                      role="tab"
+                      aria-selected={reviewFilter === key}
+                      className={`review-filter-btn ${reviewFilter === key ? 'is-active' : ''}`}
+                      onClick={() => setReviewFilter(key)}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {filteredReviews.length > 0 ? (
+                <div className="turn-review-list">
+                  {filteredReviews.map((item, idx) => {
+                    const metaTags = item.tags.length > 0 ? item.tags.join(', ') : '';
+                    return (
+                      <article
+                        key={`${item.timestampSec}-${idx}`}
+                        className={`turn-review-item is-${item.category}`}
+                      >
+                        <div className="turn-review-meta">
+                          <span className="tabular">{formatClock(item.timestampSec)}</span>
+                          <span className="meta-sep" aria-hidden="true">·</span>
+                          <span className={`turn-review-cat is-${item.category}`}>
+                            {categoryLabel(item.category)}
+                          </span>
+                          {metaTags ? (
+                            <>
+                              <span className="meta-sep" aria-hidden="true">·</span>
+                              <span>{metaTags}</span>
+                            </>
+                          ) : null}
+                          {item.sourceRef ? (
+                            <>
+                              <span className="meta-sep" aria-hidden="true">·</span>
+                              <span>{item.sourceRef}</span>
+                            </>
+                          ) : null}
+                        </div>
+                        <p className="turn-review-user">“{item.userText}”</p>
+                        {item.note ? <p className="turn-review-note">{item.note}</p> : null}
+                        {item.aiReply ? (
+                          <p className="turn-review-ai">
+                            <strong>Resposta da IA:</strong> {item.aiReply}
+                          </p>
+                        ) : null}
+                      </article>
+                    );
+                  })}
+                </div>
+              ) : (
+                <p className="empty-section-line">
+                  Nenhuma fala nesta categoria durante a rodada.
+                </p>
+              )}
+            </section>
+          ) : null}
         </div>
 
-        <aside className="post-rail-col" aria-label="Corte em vídeo">
-          <section className="highlight-panel" aria-label="Trecho mais quente">
+        <aside className="post-rail-col" aria-label="Cartão para compartilhar">
+          <section className="highlight-panel" aria-label="Cartão de resultado em imagem">
             <div className="highlight-panel-head">
-              <h2 className="section-h2">Trecho mais quente</h2>
-              {captionSyncState === 'syncing' ? (
-                <span className="reel-sync-label">Sincronizando legendas…</span>
-              ) : captionSyncState === 'synced' ? (
-                <span className="reel-sync-label is-synced">Legendas sincronizadas</span>
-              ) : captionSyncState === 'approx' ? (
-                <span className="reel-sync-label">Legendas aproximadas</span>
-              ) : null}
+              <h2 className="section-h2">Cartão para compartilhar</h2>
+            </div>
+
+            <div className="share-format-switch" role="group" aria-label="Formato da imagem">
+              {(['stories', 'feed'] as ShareCardFormat[]).map((fmt) => (
+                <button
+                  key={fmt}
+                  type="button"
+                  aria-pressed={cardFormat === fmt}
+                  className={`share-format-btn ${cardFormat === fmt ? 'is-active' : ''}`}
+                  onClick={() => {
+                    setCardFormat(fmt);
+                    setShareNote(null);
+                  }}
+                >
+                  {SHARE_CARD_SIZES[fmt].label}
+                </button>
+              ))}
             </div>
 
             <div
-              className={`reel-preview-frame ${playing ? 'is-playing' : ''} ${highlightClip ? 'is-playable' : ''}`}
-              role={highlightClip ? 'button' : undefined}
-              tabIndex={highlightClip ? 0 : undefined}
-              aria-label={
-                highlightClip
-                  ? playing
-                    ? 'Pausar prévia do vídeo'
-                    : 'Reproduzir prévia do vídeo'
-                  : 'Prévia do cartão vertical de compartilhamento'
-              }
-              onClick={highlightClip ? togglePlay : undefined}
-              onKeyDown={
-                highlightClip
-                  ? (e) => {
-                      if (e.key === ' ' || e.key === 'Enter') {
-                        e.preventDefault();
-                        togglePlay();
-                      }
-                    }
-                  : undefined
-              }
+              className={`share-preview-frame is-${cardFormat}`}
+              aria-label={`Prévia do cartão em formato ${formatMeta.label}`}
             >
               <canvas
                 ref={previewCanvasRef}
-                width={PREVIEW_WIDTH}
-                height={PREVIEW_HEIGHT}
-                className="reel-preview-canvas"
+                width={formatMeta.width}
+                height={formatMeta.height}
+                className="share-preview-canvas"
               />
-              {highlightClip && !playing ? (
-                <div className="reel-play-overlay" aria-hidden="true">
-                  <span className="reel-play-fab">
-                    <PlayIcon />
-                  </span>
-                  <span className="reel-play-label">
-                    {hasInteractedPreview && audioTime > 0.05 ? 'Retomar trecho' : 'Reproduzir trecho'}
-                  </span>
-                </div>
-              ) : null}
             </div>
 
-            <div className="clip-player-wrap">
-              {highlightClip ? (
-                <>
-                  <audio
-                    ref={audioRef}
-                    src={highlightClip.url}
-                    preload="metadata"
-                    onLoadedMetadata={(e) => {
-                      const dur = e.currentTarget.duration;
-                      if (Number.isFinite(dur) && dur > 0) {
-                        setAudioDuration(Math.min(MAX_VIDEO_DURATION_SEC, dur));
-                      }
-                    }}
-                    onTimeUpdate={(e) => {
-                      if (!playing) setAudioTime(e.currentTarget.currentTime);
-                    }}
-                    onPlay={() => setPlaying(true)}
-                    onPause={() => setPlaying(false)}
-                    onEnded={(e) => {
-                      e.currentTarget.currentTime = 0;
-                      setPlaying(false);
-                      setAudioTime(0);
-                      const ctx = previewCanvasRef.current?.getContext('2d', { alpha: false });
-                      if (ctx && rendererRef.current) {
-                        rendererRef.current.drawFrame(ctx, 0, { idlePreview: true });
-                      }
-                    }}
-                  />
-
-                  <div className="audio-player">
-                    <button
-                      type="button"
-                      className="play-ring-btn"
-                      aria-label={playing ? 'Pausar trecho' : 'Reproduzir trecho'}
-                      onClick={togglePlay}
-                    >
-                      {playing ? <PauseIcon /> : <PlayIcon />}
-                    </button>
-
-                    <div
-                      className="scrub-track"
-                      role="slider"
-                      tabIndex={0}
-                      aria-label="Posição do áudio"
-                      aria-valuemin={0}
-                      aria-valuemax={Math.round(audioDuration)}
-                      aria-valuenow={Math.round(audioTime)}
-                      onClick={(e) => {
-                        const rect = e.currentTarget.getBoundingClientRect();
-                        if (rect.width > 0) {
-                          handleScrub((e.clientX - rect.left) / rect.width);
-                        }
-                      }}
-                      onKeyDown={(e) => {
-                        if (e.key === 'ArrowRight') {
-                          e.preventDefault();
-                          handleScrub(Math.min(1, progressRatio + 0.1));
-                        } else if (e.key === 'ArrowLeft') {
-                          e.preventDefault();
-                          handleScrub(Math.max(0, progressRatio - 0.1));
-                        }
-                      }}
-                    >
-                      <div className="scrub-fill" style={{ width: `${(progressRatio * 100).toFixed(2)}%` }} />
-                      <div className="scrub-thumb" style={{ left: `${(progressRatio * 100).toFixed(2)}%` }} />
-                    </div>
-
-                    <span className="audio-time tabular">
-                      {(() => {
-                        const sec = Math.max(0, Math.floor(playing || audioTime > 0 ? audioTime : audioDuration));
-                        const mins = Math.floor(sec / 60);
-                        const rem = sec % 60;
-                        return `${mins}:${String(rem).padStart(2, '0')}`;
-                      })()}
-                    </span>
-                  </div>
-                </>
-              ) : (
-                <p className="clip-unavailable">Cartão pronto para salvar e compartilhar.</p>
-              )}
-
+            <div className="share-btn-row">
               <button
                 type="button"
                 className="primary-btn clip-download-btn"
-                disabled={exportingVideo}
-                title={
-                  highlightClip
-                    ? 'Baixar o vídeo vertical 9:16 mostrado acima'
-                    : 'Baixar o cartão vertical 9:16 em imagem PNG'
-                }
-                onClick={handleDownloadVideo}
+                disabled={shareBusy}
+                onClick={handleShareCard}
+              >
+                <ShareIcon />
+                <span>{shareBusy ? 'Gerando imagem…' : 'Compartilhar imagem'}</span>
+              </button>
+              <button
+                type="button"
+                className="secondary-btn share-secondary-btn"
+                disabled={shareBusy}
+                onClick={handleDownloadCardPng}
               >
                 <DownloadIcon />
-                <span>
-                  {highlightClip
-                    ? exportingVideo
-                      ? exportPhase === 'syncing'
-                        ? 'Sincronizando legendas…'
-                        : `Renderizando MP4… ${exportProgress}%`
-                      : 'Baixar vídeo MP4'
-                    : 'Baixar cartão PNG'}
-                </span>
+                <span>Baixar PNG ({cardFormat === 'stories' ? '9:16' : '1:1'})</span>
               </button>
-              <span className="clip-share-hint">
-                {highlightClip
-                  ? 'Vídeo vertical 9:16 pronto para Reels, TikTok e X'
-                  : 'Imagem vertical 9:16 pronta para Stories, Reels e X'}
-              </span>
             </div>
+
+            {shareNote ? (
+              <p className="share-feedback-note" role="status">
+                {shareNote}
+              </p>
+            ) : (
+              <span className="clip-share-hint">{formatMeta.hint}</span>
+            )}
           </section>
         </aside>
       </div>
@@ -809,19 +676,11 @@ export function PostStage({
         <button
           type="button"
           className="secondary-btn"
-          disabled={exportingVideo}
-          onClick={handleDownloadVideo}
+          disabled={shareBusy}
+          onClick={handleDownloadCardPng}
         >
           <DownloadIcon />
-          <span>
-            {highlightClip
-              ? exportingVideo
-                ? exportPhase === 'syncing'
-                  ? 'Sincronizando…'
-                  : `Renderizando… ${exportProgress}%`
-                : 'Baixar vídeo MP4'
-              : 'Baixar cartão PNG'}
-          </span>
+          <span>Baixar PNG</span>
         </button>
         <button type="button" className="text-btn post-new-topic" onClick={onNewTopic}>
           Novo tema

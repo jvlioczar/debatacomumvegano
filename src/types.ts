@@ -41,6 +41,33 @@ export interface SpiciestExchange {
   caption: string;
 }
 
+export type TurnReviewCategory =
+  | 'acerto'
+  | 'acordo'
+  | 'falacia'
+  | 'desvio'
+  | 'curta'
+  | 'confusa'
+  | 'repeticao'
+  | 'neutra';
+
+export interface TurnReview {
+  timestampSec: number;
+  userText: string;
+  aiReply: string;
+  category: TurnReviewCategory;
+  tags: string[];
+  note: string;
+  sourceRef?: string | null;
+}
+
+export interface VerdictStats {
+  acertos: number;
+  falacias: number;
+  acordos: number;
+  turnos: number;
+}
+
 export interface JudgeVerdict {
   winner: Winner;
   headline: string;
@@ -49,6 +76,8 @@ export interface JudgeVerdict {
   cracks: ArgumentCrack[];
   spiciestExchange: SpiciestExchange;
   talkingPoints: string[];
+  turnReviews?: TurnReview[];
+  stats?: VerdictStats;
 }
 
 export interface RoundConfig {

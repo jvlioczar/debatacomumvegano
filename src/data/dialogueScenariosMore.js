@@ -350,7 +350,7 @@ export const DEEP_DIALOGUE_NODES = [
   {
     id: 'J23',
     family: 'J',
-    match: /\b(o que fazer com os animais|se todo mundo virar vegan|pra onde vao as vacas|bilhoes de bois)\b/i,
+    match: /\b(o que fazer com os animais|o que fazer com todos os bois|se todo mundo virar vegan|pra onde vao as vacas|bilhoes de bois|extint\w* se ninguem|vao ser extintos|vaca\w* vai invadir|soltar as vacas)\b/i,
     vegan: [
       'O mundo não vai acordar todo vegano numa segunda-feira! A mudança acontece aos poucos: conforme menos gente compra, menos animais são colocados pra nascer nas fazendas. Os que já nasceram seguem sendo cuidados, e sobra espaço pra recuperar matas e produzir outros alimentos.',
     ],

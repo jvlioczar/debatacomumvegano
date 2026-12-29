@@ -22,6 +22,7 @@ import {
 } from './advancedDebateBank.js';
 import { HISTORIA_NODES } from './historiaBank.js';
 import { HUMANOS_CONTEXT_NODES } from './humanosContextBank.js';
+import { MEGABRAIN_EXTRA_CONTEXTS } from './megabrainContexts.js';
 import { MEGABRAIN_SCENARIOS } from './megabrainScenarios.js';
 import { POLITICAS_NODES } from './politicasBank.js';
 
@@ -536,6 +537,7 @@ export const DIALOGUE_NODES = [
   ...EXTRA_DIALOGUE_NODES,
   ...DEEP_DIALOGUE_NODES,
   ...POLITICAS_NODES,
+  ...MEGABRAIN_EXTRA_CONTEXTS,
   ...MEGABRAIN_SCENARIOS,
   ...ADVANCED_DEBATE_NODES,
   ...HUMANOS_CONTEXT_NODES,

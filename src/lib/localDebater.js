@@ -1122,6 +1122,7 @@ function matchDevilThread(topic) {
 function detectMetaConfusion(userMessage) {
   const norm = normalizeText(userMessage);
   if (!norm) return false;
+  if (/\bnazare\b/.test(norm)) return false;
   return /\b(nao entendi|nao compreendi|o que isso tem a ver|que isso tem a ver|nada a ver com|mudou de assunto|fugiu do tema|ta falando do que|esta falando do que|nao faz sentido o que|explica melhor|como assim|perdido|perdida|confuso|confusa)\b/.test(norm);
 }
 
@@ -1389,11 +1390,18 @@ function findMatchingDialogueNodes(userMessage) {
   for (const node of DIALOGUE_NODES) {
     const m = norm.match(node.match);
     if (m) {
-      hits.push({ node, matchLen: (m[0] || '').length });
+      const specificityBonus =
+        node.id.startsWith('MBX_') ||
+        node.id.startsWith('ADV_') ||
+        node.id.startsWith('HIS_') ||
+        node.id.startsWith('HUM_')
+          ? 8
+          : 0;
+      hits.push({ node, score: (m[0] || '').length + specificityBonus });
     }
   }
   return hits
-    .sort((a, b) => b.matchLen - a.matchLen)
+    .sort((a, b) => b.score - a.score)
     .map((x) => x.node);
 }
 
@@ -1894,11 +1902,11 @@ export function retrieveForTurn({
   } else if (
     matchedIntent &&
     (matchedIntent.id === 'INT_GREET' ||
-      matchedIntent.id === 'INT_ABOUT_AI' ||
+      (matchedIntent.id === 'INT_ABOUT_AI' && !matchedDialogueNodes.some((n) => n.id === 'MBX_PERGUNTA_DIRETA_AI')) ||
       matchedIntent.id === 'INT_FEEL_JUDGED' ||
       matchedIntent.id === 'INT_WRAP_UP' ||
       matchedIntent.id === 'INT_SHORT_SHRUG' ||
-      matchedIntent.id === 'INT_PROVOKE_JOKE' ||
+      (matchedIntent.id === 'INT_PROVOKE_JOKE' && !matchedDialogueNodes.some((n) => n.id.startsWith('MBX_'))) ||
       matchedIntent.id === 'INT_WHO_WON' ||
       matchedIntent.id === 'INT_REPEAT_QUESTION' ||
       matchedIntent.id === 'INT_SWITCH_TOPIC' ||
@@ -2267,6 +2275,7 @@ export function buildLocalVerdict({ topic, userStance, geminiStance, transcript 
 
   const seenFallacies = new Set();
   const debatedFamilies = new Set();
+  const turnReviews = [];
   let substantiveTurns = 0;
   let confusionTurns = 0;
   let evidenceHits = 0;
@@ -2275,6 +2284,13 @@ export function buildLocalVerdict({ topic, userStance, geminiStance, transcript 
   let nuanceHits = 0;
   const NUANCE_RE = /\b(concordo que|entendo que|por outro lado|ao mesmo tempo|embora|ainda que|depende de|admito que|reconheco que|reconheço que|faz sentido mas|em partes|por um lado)\b/i;
 
+  const findNextAiReply = (userRow) => {
+    const idx = transcript.indexOf(userRow);
+    if (idx < 0) return '';
+    const nextAi = transcript.slice(idx + 1).find((r) => r.speaker === 'GEMINI' && r.text && r.text.trim().length > 0);
+    return nextAi ? sanitizeNoEmDash(clampString(nextAi.text.trim(), 320)) : '';
+  };
+
   let gibberishTurns = 0;
   for (const row of userRows) {
     const cleanText = row.text.trim();
@@ -2282,9 +2298,21 @@ export function buildLocalVerdict({ topic, userStance, geminiStance, transcript 
     const isConfusion = detectMetaConfusion(cleanText);
     const isGibberish = detectGibberish(cleanText);
     const ts = Math.max(0, Math.min(durationSec, Math.round(row.timestampSec || 0)));
+    const rowIdx = transcript.indexOf(row);
+    const priorTranscript = rowIdx > 0 ? transcript.slice(0, rowIdx) : [];
+    const aiReply = findNextAiReply(row);
 
     if (isGibberish) {
       gibberishTurns += 1;
+      turnReviews.push({
+        timestampSec: ts,
+        userText: sanitizeNoEmDash(clampString(cleanText, 300)),
+        aiReply,
+        category: 'confusa',
+        tags: ['Sem sentido'],
+        note: 'Não deu para entender um argumento claro nessa fala. Vale escrever uma frase completa.',
+        sourceRef: null,
+      });
       if (cracks.length < 3) {
         cracks.push({
           timestampSec: ts,
@@ -2299,6 +2327,15 @@ export function buildLocalVerdict({ topic, userStance, geminiStance, transcript 
       confusionTurns += 1;
       gemPersuasion -= 6;
       gemLogic -= 4;
+      turnReviews.push({
+        timestampSec: ts,
+        userText: sanitizeNoEmDash(clampString(cleanText, 300)),
+        aiReply,
+        category: 'confusa',
+        tags: ['Dúvida / confusão'],
+        note: 'Você pediu para esclarecer ou apontou confusão na conversa; isso não desconta pontos de você.',
+        sourceRef: null,
+      });
       continue;
     }
 
@@ -2312,6 +2349,15 @@ export function buildLocalVerdict({ topic, userStance, geminiStance, transcript 
         intentHit.id === 'INT_REPEAT_QUESTION' ||
         intentHit.id === 'INT_SWITCH_TOPIC');
     if (isSocialOnlyIntent) {
+      turnReviews.push({
+        timestampSec: ts,
+        userText: sanitizeNoEmDash(clampString(cleanText, 300)),
+        aiReply,
+        category: 'neutra',
+        tags: ['Conversa'],
+        note: 'Fala social ou de organização da rodada, sem contar como ponto ou falha.',
+        sourceRef: null,
+      });
       continue;
     }
 
@@ -2339,12 +2385,17 @@ export function buildLocalVerdict({ topic, userStance, geminiStance, transcript 
 
     const guardHit = detectRhetoricalGuard(cleanText, { isDevilAdvocate: devil });
     const hit = detectFallacy(cleanText, { isUserDefendingVegan: devil });
+    const agreeHit = !guardHit ? detectAgreementOrEcho(priorTranscript, cleanText, { isDevilAdvocate: devil }) : null;
     const hasProblem = Boolean(hit || guardHit);
     substantiveTurns += 1;
     const hasLogic = LOGIC_SIGNAL_RE.test(cleanText);
     const hasEvidence = EVIDENCE_SIGNAL_RE.test(cleanText);
     const hasAdvanced = ADVANCED_REASONING_RE.test(cleanText) || nodeHitsForTurn.some((n) => n.id.startsWith('ADV_'));
     const hasNuance = NUANCE_RE.test(cleanText);
+    const topFamily = nodeHitsForTurn.find((n) => n.family && FAMILY_LABELS[n.family])?.family || null;
+    const sourceRef = topFamily ? `Guia · ${FAMILY_LABELS[topFamily]}` : null;
+    let overclaimHit = false;
+    let shortTurnHit = false;
 
     if (hasAdvanced && !hasProblem) {
       userLogic += 7;
@@ -2370,7 +2421,8 @@ export function buildLocalVerdict({ topic, userStance, geminiStance, transcript 
     if (words >= 10 && !hasProblem) {
       userPersuasion += 4;
       userLogic += 2;
-    } else if (words < 5 && !isValidConciseTurn && !guardHit) {
+    } else if (words < 5 && !isValidConciseTurn && !guardHit && !agreeHit) {
+      shortTurnHit = true;
       userEvidence -= 4;
       userPersuasion -= 3;
       if (cracks.length < 3) {
@@ -2399,6 +2451,7 @@ export function buildLocalVerdict({ topic, userStance, geminiStance, transcript 
         }
       }
     } else if (OVERCLAIM_RE.test(cleanText) && cracks.length < 3) {
+      overclaimHit = true;
       userLogic -= 3;
       cracks.push({
         timestampSec: ts,
@@ -2420,6 +2473,79 @@ export function buildLocalVerdict({ topic, userStance, geminiStance, transcript 
         counter: sanitizeNoEmDash(clampString(hit.counter, 220)),
       });
     }
+
+    // Classifica a fala para a revisão detalhada no relatório final.
+    let reviewCategory = 'neutra';
+    const reviewTags = [];
+    let reviewNote = 'Fala registrada na conversa, com espaço para trazer um exemplo prático ou critério mais claro.';
+
+    if (guardHit) {
+      reviewCategory = 'desvio';
+      reviewTags.push('Desvio', guardHit.label);
+      reviewNote = `${guardHit.explanation} ${guardHit.counter}`;
+    } else if (hit) {
+      reviewCategory = 'falacia';
+      reviewTags.push('Falácia', hit.label);
+      reviewNote = `${hit.explanation} ${hit.counter}`;
+    } else if (agreeHit?.kind === 'repeat_user') {
+      reviewCategory = 'repeticao';
+      reviewTags.push('Repetição');
+      reviewNote = 'Você voltou a um ponto que já tinha usado antes. Trazer um novo ângulo ajuda a avançar o debate.';
+    } else if (agreeHit?.kind === 'echo_ai') {
+      reviewCategory = 'acordo';
+      reviewTags.push('Acordo', 'Eco');
+      reviewNote = 'Você trouxe o mesmo argumento que a IA já havia apresentado: ponto em comum entre os dois lados.';
+    } else if (agreeHit?.kind === 'pure_agreement' || agreeHit?.kind === 'partial_agreement') {
+      reviewCategory = 'acordo';
+      reviewTags.push(agreeHit.kind === 'partial_agreement' ? 'Acordo parcial' : 'Acordo');
+      if (hasLogic) reviewTags.push('Lógica');
+      if (hasEvidence) reviewTags.push('Evidência');
+      reviewNote =
+        agreeHit.kind === 'partial_agreement'
+          ? 'Bom sinal de escuta: você reconheceu um ponto em comum antes de apresentar sua ressalva.'
+          : 'Concordância explícita registrada. A partir daqui o debate avança para o próximo critério.';
+    } else if (hasAdvanced || hasLogic || hasEvidence || hasNuance) {
+      reviewCategory = 'acerto';
+      if (hasAdvanced) reviewTags.push('Nível avançado');
+      if (hasLogic) reviewTags.push('Lógica');
+      if (hasEvidence) reviewTags.push('Evidência');
+      if (hasNuance) reviewTags.push('Nuance');
+      reviewNote = hasAdvanced
+        ? 'Fala forte com distinção conceitual precisa e boa construção de argumento.'
+        : hasEvidence && hasLogic
+          ? 'Combinou raciocínio claro com exemplo concreto, um dos jeitos mais difíceis de rebater.'
+          : hasEvidence
+            ? 'Trouxe exemplo ou referência concreta para sustentar a posição.'
+            : hasNuance
+              ? 'Demonstrou equilíbrio e nuance sem cair em exageros.'
+              : 'Explicou bem o porquê da posição com raciocínio coerente.';
+    } else if (overclaimHit) {
+      reviewCategory = 'desvio';
+      reviewTags.push('Exagero');
+      reviewNote = 'Afirmações absolutas ("sempre", "nunca", "todo mundo") são mais fáceis de contestar com um único contraexemplo.';
+    } else if (shortTurnHit) {
+      reviewCategory = 'curta';
+      reviewTags.push('Curta demais');
+      reviewNote = 'Fala muito curta para sustentar um ponto. Uma frase completa com motivo ou exemplo ajuda bastante.';
+    } else if (cleanText.includes('?')) {
+      reviewCategory = 'acerto';
+      reviewTags.push('Boa pergunta');
+      reviewNote = 'Pergunta direta que empurra o outro lado a responder com clareza.';
+    } else if (words >= 8) {
+      reviewCategory = 'acerto';
+      reviewTags.push('Boa construção');
+      reviewNote = 'Posição clara e bem colocada dentro do tema da rodada.';
+    }
+
+    turnReviews.push({
+      timestampSec: ts,
+      userText: sanitizeNoEmDash(clampString(cleanText, 300)),
+      aiReply,
+      category: reviewCategory,
+      tags: reviewTags.slice(0, 4),
+      note: sanitizeNoEmDash(clampString(reviewNote, 240)),
+      sourceRef,
+    });
   }
 
   if (substantiveTurns >= 2) {
@@ -2657,5 +2783,12 @@ export function buildLocalVerdict({ topic, userStance, geminiStance, transcript 
     cracks: cracks.slice(0, 3),
     spiciestExchange,
     talkingPoints,
+    turnReviews,
+    stats: {
+      acertos: turnReviews.filter((r) => r.category === 'acerto').length,
+      falacias: turnReviews.filter((r) => r.category === 'falacia' || r.category === 'desvio').length,
+      acordos: turnReviews.filter((r) => r.category === 'acordo').length,
+      turnos: turnReviews.length,
+    },
   };
 }

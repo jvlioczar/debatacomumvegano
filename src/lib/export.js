@@ -123,9 +123,20 @@ export function formatVerdictMarkdown(verdict, meta) {
     ...(verdict.talkingPoints.length > 0
       ? verdict.talkingPoints.map((pt) => `- ${pt}`)
       : ['- Faça mais trocas faladas para gerar pontos de argumentação.']),
+    ...(Array.isArray(verdict.turnReviews) && verdict.turnReviews.length > 0
+      ? [
+          '',
+          '## Revisão fala por fala',
+          '',
+          ...verdict.turnReviews.map((item) => {
+            const tags = item.tags?.length ? item.tags.join(', ') : item.category;
+            return `- **${formatClock(item.timestampSec)}** [${tags}] "${item.userText}": ${item.note}`;
+          }),
+        ]
+      : []),
     '',
     '---',
-    'Base de referência aberta: Guia de Argumentação Pelos Animais.',
+    'Base de referência aberta: Guia Pelos Animais (https://pelosanimais.biblioverse.org).',
     '',
   ];
 

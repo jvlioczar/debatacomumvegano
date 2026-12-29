@@ -94,7 +94,7 @@ export const HISTORIA_NODES = [
   {
     id: 'HIS_BRASIL',
     family: 'D',
-    match: /\b((?:historia|protecao|movimento|veganismo|direitos)(?: \w+){0,3} (?:no|do) brasil|uipa|1895|constituicao de 1988|artigo 225|lei 9605|9\.605|crimes ambientais|marly winckler|svb|sociedade vegetariana brasileira|nina rosa|naconecy|anda\b|veddas|vista[- ]?se|instituto royal)\b/i,
+    match: /\b((?:historia|protecao|movimento|veganismo|direitos)(?: \w+){0,3} (?:no|do) brasil|brasil(?: \w+){0,4} (?:comecou|surgiu|protecao animal|movimento|historia)|uipa|1895|constituicao de 1988|artigo 225|lei 9605|9\.605|crimes ambientais|marly winckler|svb|sociedade vegetariana brasileira|nina rosa|naconecy|anda\b|veddas|vista[- ]?se|instituto royal)\b/i,
     vegan: [
       'No Brasil a proteção animal também tem estrada longa! A UIPA nasceu em São Paulo em 1895, a Constituição de 1988 proibiu crueldade no artigo 225, a Lei 9.605 de 1998 tornou maus-tratos crime, Marly Winckler fundou a Sociedade Vegetariana Brasileira em 2003, e nos anos seguintes surgiram iniciativas como Instituto Nina Rosa, o livro de Carlos Naconecy (2006), Vista-se, ANDA e VEDDAS (2008). Como você enxerga essa evolução brasileira no seu próprio dia a dia?',
     ],

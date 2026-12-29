@@ -38,8 +38,8 @@ const PREJUDICE_SLUR_RE = new RegExp(
 
 const PROFANITY_AGGRESSION_RE = new RegExp(
   [
-    '\\b(?:vai se foder|vai se ferrar|vai se lascar|vai catar coquinho|vai tomar no cu|vai tomar banho|vtnc|vsf|pnc|pau no cu|vai pro inferno|vai a merda|va a merda|vai pastar|cala a boca|cala a sua boca|shut up|te odeio|eu te mato|vou te bater|vou te quebrar|enfia no)\\b',
-    '\\b(?:foda\\s*se|fodase|fds\\b|se fode|que se foda|quero que se foda|puta merda|to cagando|estou cagando|caguei|pouco me lixando|to pouco me lixando|minha comida caga na sua)\\b',
+    '\\b(?:vai se foder|vai se ferrar|vai se lascar|vai catar coquinho|vai tomar no cu|vai tomar banho|vtnc|vsf|pnc|pau no cu|vai pro inferno|vai a merda|va a merda|cala a boca|cala a sua boca|shut up|te odeio|eu te mato|vou te bater|vou te quebrar|enfia no)\\b',
+    '\\b(?:foda\\s*se|fodase|fds\\b|se fode|que se foda|quero que se foda|puta merda|to cagando|estou cagando|caguei|pouco me lixando|to pouco me lixando)\\b',
     '\\b(?:filh[oa] da puta|fdp|arrombad[oa]|desgracad[oa]|escoria|vagabund[oa]|cuzao|cuzona|corno|cornudo|puta que pariu|pqp|toma vergonha)\\b',
     '\\b(?:seu|sua|tu e|voce e|vc e)\\s+(?:merda|bosta|lixo|verme|otari[oa]|babaca|cretin[oa]|canalha|pilantra|palhac[oa]|animal imundo|praga)\\b',
     '\\b(?:porra|caralho|merda nenhuma|que bosta|merda de conversa|bosta de argumento|vai te catar)\\b',
@@ -83,7 +83,7 @@ const AD_HOMINEM_CIRCUMSTANTIAL_RE = new RegExp(
     '\\b(?:voce|vc|tu)\\s+(?:e|eh)\\s+(?:privilegiad[oa]|playboy|patricinha|riquinho|nutella|boyzinho|burgu[ea]s)\\s+(?:entao|logo|nao pode|nao tem moral)\\b',
     '\\b(?:voce|vc|tu)\\s+(?:e|eh)\\s+(?:um robo|so um robo|so um bot|uma maquina|um algoritmo)\\s+(?:entao|nao tem|nao pode|cala)\\b',
     '\\b(?:quem e voce para|voce nunca trabalhou|nunca pegou no pesado|esta sendo pago|foi pago pra|ta ganhando dinheiro pra|faz isso por biscoito|so quer chamar atencao|quer aparecer|tem problema psicologico|e depressiv[oa]|precisa de terapia|vai procurar tratamento)\\b',
-    '\\b(?:isso e coisa de)\\s+(?:esquerdista|direitista|comunista|petista|bolsonarista|playboy|rico|jovem mimado|universitario|hippie|nutella|burro|desocupado|quem nao tem o que fazer)\\b',
+    '\\b(?:isso e |vegano e |veganismo e )?coisa de\\s+(?:esquerdista|direitista|comunista|petista|bolsonarista|playboy|rico|jovem mimado|universitario|hippie|nutella|burro|desocupado|quem nao tem o que fazer)\\b',
   ].join('|'),
   'i',
 );

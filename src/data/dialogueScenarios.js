@@ -92,10 +92,11 @@ export const CONVERSATION_INTENT_NODES = [
   {
     id: 'INT_PROVOKE_JOKE',
     intent: true,
-    match: /\b(comer o dobro|comendo picanha|comendo bacon|churrasco agora|minha comida caga|olha o que voce ta perdendo|vou matar um boi|comi dois hamburgueres|carne e vida|bife acebolado|tome essa|chora vegan)\b/i,
+    match: /\b(comer o dobro|comendo picanha|comendo bacon|churrasco agora|minha comida caga|minha comida come a sua|comida da minha comida|come grama|comer grama|comendo grama|come mato|comer mato|come capim|comer capim|comida de coelho|vai pastar|so come alface|vive de alface|vive de luz|olha o que voce ta perdendo|vou matar um boi|comi dois hamburgueres|carne e vida|bife acebolado|tome essa|chora vegan|chora mais|faz muu|to comendo carne agora)\b/i,
     vegan: [
       'Haha, essa piada do "vou comer o dobro" eu já ouvi bastante! Brincadeiras à parte, a maioria de nós também adorava um churrasco antes de pensar melhor no assunto. Quando a risada passa, qual é o motivo mais sério que você vê pra manter esse hábito?',
       'Entendo o bom humor, mas o churrasco nunca foi o único lado dessa conversa. Tirando a brincadeira, o que te faz achar que vale continuar usando animais quando já tem tanta comida boa sem isso?',
+      'Boa tentativa de me provocar, haha! Mas relaxa que a gente não vive de grama nem de alface: arroz, feijão, batata frita, pizza e brigadeiro seguem firmes no cardápio. Saindo da zoeira, qual é o ponto mais real que te segura na carne?',
     ],
     critic: [
       'Piada à parte, o humor mostra como muita gente ainda vê comida como afeto e diversão, e não como um problema ético. Como você faz pra levar essa conversa a sério sem soar sisudo demais?',
@@ -694,7 +695,7 @@ export const EXTRA_DIALOGUE_NODES = [
   {
     id: 'I26',
     family: 'I',
-    match: /\b(pesca esportiva|pesque e solte|pesco o que como|mais honesto que comprar|caca esportiva|cacador|cao guia|cão guia|policial|farejador|carroca|cavalo)\b/i,
+    match: /\b(pesca esportiva|pesque e solte|pesco o que como|mais honesto que comprar|caca esportiva|cacador|carroca|cavalo)\b/i,
     vegan: [
       'Quem pesca ou caça o próprio alimento costuma encarar de frente o que acontece, sem esconder atrás da embalagem, e isso é mais transparente. Só que do ponto de vista do peixe ou do cavalo, o anzol ou o peso contínuo ainda machucam mesmo quando não há má intenção.',
     ],
@@ -782,7 +783,7 @@ export const EXTRA_DIALOGUE_NODES = [
   {
     id: 'K6',
     family: 'K',
-    match: /\b(lutar por leis|politica publica|mudar a lei|imposto na carne|taxar carne|subsidio|voto|legislacao muda)\b/i,
+    match: /\b(lutar por leis|politica publica|mudar a lei|imposto na carne|taxar carne|subsidio|voto|legislacao muda|mude as empresas|mudar as empresas|consumo etico no capitalismo|nao existe consumo etico|nao o meu prato|culpar o consumidor)\b/i,
     vegan: [
       'Cobrar leis melhores e rever incentivos é super importante mesmo, e eu apoio! Só que os políticos costumam seguir o que os eleitores já praticam. Mudar o próprio prato e cobrar regras mais justas andam muito bem juntos.',
     ],
