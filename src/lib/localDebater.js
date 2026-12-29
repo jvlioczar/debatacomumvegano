@@ -25,6 +25,7 @@ import { VEGAN_KNOWLEDGE } from '../data/veganKnowledge.js';
 import {
   applyTonePrefix,
   buildClosingSummary,
+  detectAgreementOrEcho,
   detectConversationCallback,
   detectUserTone,
   ensureSingleEndingQuestion,
@@ -37,6 +38,8 @@ import {
   lookupGlossarioTerm,
   SOCRATIC_TESTS,
 } from './socratic.js';
+import { detectRhetoricalGuard } from './rhetoricGuards.js';
+import { matchVariacoes } from './variacoesMatcher.js';
 import { buildEmptyTranscriptVerdict, clampString, sanitizeNoEmDash } from './verdict.js';
 
 const STOPWORDS = new Set([
@@ -1045,6 +1048,15 @@ const ALL_ENTRIES = (() => {
   return list;
 })();
 
+const ENTRY_BY_CODE = (() => {
+  const map = new Map();
+  for (const entry of ALL_ENTRIES) {
+    const m = String(entry.q || '').match(/^([A-N]\d+)\b/i);
+    if (m) map.set(m[1].toUpperCase(), entry);
+  }
+  return map;
+})();
+
 const FALLACIES_INDEX = (VEGAN_KNOWLEDGE.fallacies || []).map((text) => ({
   text,
   norm: normalizeText(text),
@@ -1502,8 +1514,12 @@ function formatCompactContext({
   matchedHumanosNodes = [],
   matchedHistoriaNodes = [],
   isAdvancedUser = false,
+  varHit = null,
 }) {
   const parts = [];
+  if (varHit) {
+    parts.push(`Variação reconhecida do Guia (${varHit.code}): "${varHit.phrase}"`);
+  }
   if (isAdvancedUser) {
     parts.push(
       'Nível avançado detectado: o debatedor está usando distinções conceituais sofisticadas. Responda com rigor lógico, honestidade intelectual (reconheça pontos fortes reais quando houver), sem simplificar demais nem soar arrogante, e faça uma única pergunta socrática profunda no final.',
@@ -1684,6 +1700,11 @@ export function retrieveForTurn({
     .sort((a, b) => b.score - a.score)[0] || null;
   const activeFamily = devilThread?.family || topicBestEntry?.family || null;
 
+  const varHits = matchVariacoes(userMessage, 2);
+  const varHit = varHits[0] || null;
+  const varEntryCode = varHit && !varHit.isHumanos ? varHit.code.toUpperCase() : null;
+  const varEntry = varEntryCode ? ENTRY_BY_CODE.get(varEntryCode) || null : null;
+
   const scoredEntries = ALL_ENTRIES.map((e) => {
     const msgScore =
       scoreNormalized(e.normQ, msgKws.direct, msgKws.expanded, true) +
@@ -1691,6 +1712,7 @@ export function retrieveForTurn({
     const topicScore =
       scoreNormalized(e.normQ, topicKws.direct, topicKws.expanded, true) * 0.25 +
       scoreNormalized(e.normAll, topicKws.direct, topicKws.expanded, false) * 0.15;
+    const varBonus = varEntry && e.key === varEntry.key ? 14 : 0;
     // Em modo crítico, mantém o debate preso à mesma família do tema escolhido.
     const familyBonus = devil && activeFamily && e.family === activeFamily ? 6 : 0;
     const weightedTopic = devil ? topicScore * 1.4 : msgScore > 0 ? topicScore * 0.25 : topicScore;
@@ -1700,8 +1722,8 @@ export function retrieveForTurn({
       family: e.family,
       q: e.q,
       a: e.a,
-      msgScore,
-      score: msgScore + weightedTopic + familyBonus + reusePenalty,
+      msgScore: msgScore + (varBonus > 0 ? 4 : 0),
+      score: msgScore + weightedTopic + familyBonus + varBonus + reusePenalty,
     };
   })
     .filter((e) => e.score > 0.5)
@@ -1772,7 +1794,17 @@ export function retrieveForTurn({
   const fallbackPool = PIVOT_REPLIES;
 
   const matchedIntent = findMatchingIntentNode(userMessage);
-  const matchedDialogueNodes = findMatchingDialogueNodes(userMessage);
+  const rawDialogueNodes = findMatchingDialogueNodes(userMessage);
+  const matchedDialogueNodes = [...rawDialogueNodes];
+  for (let i = varHits.length - 1; i >= 0; i--) {
+    const vh = varHits[i];
+    const vNode = getDialogueNodeById(vh.code);
+    if (vNode) {
+      const idx = matchedDialogueNodes.findIndex((n) => n.id === vNode.id);
+      if (idx >= 0) matchedDialogueNodes.splice(idx, 1);
+      matchedDialogueNodes.unshift(vNode);
+    }
+  }
   const matchedPoliticaNodes = matchedDialogueNodes.filter((n) => n.id.startsWith('POL_'));
   const matchedHumanosNodes = matchedDialogueNodes.filter((n) => n.id.startsWith('HUM_'));
   const matchedHistoriaNodes = matchedDialogueNodes.filter((n) => n.id.startsWith('HIS_'));
@@ -1781,9 +1813,14 @@ export function retrieveForTurn({
     hasAdvancedNode ||
     ADVANCED_REASONING_RE.test(userMessage) ||
     transcript.some((t) => t.speaker === 'YOU' && ADVANCED_REASONING_RE.test(t.text || ''));
+  const guardHit = detectRhetoricalGuard(userMessage, { isDevilAdvocate: devil });
   const glossarioHit = lookupGlossarioTerm(userMessage);
   const weakVeganHit = devil ? detectWeakVeganArgument(userMessage) : null;
   const callbackHit = detectConversationCallback(transcript, userMessage, { isDevilAdvocate: devil });
+  const agreementHit =
+    !guardHit && !glossarioHit && !isMetaConfusion
+      ? detectAgreementOrEcho(transcript, userMessage, { isDevilAdvocate: devil })
+      : null;
   const userTone = detectUserTone(userMessage);
   const lastNode = findLastDialogueNode(transcript);
 
@@ -1802,8 +1839,22 @@ export function retrieveForTurn({
   });
 
   let fallbackReply;
-  if (glossarioHit) {
+  if (guardHit) {
+    fallbackReply =
+      pickUnusedVariant(guardHit.replies, priorAiTextsNorm, followUpSeed) ||
+      guardHit.replies[0];
+  } else if (glossarioHit) {
     fallbackReply = buildGlossarioSocraticReply(glossarioHit, { isDevilAdvocate: devil });
+  } else if (
+    agreementHit &&
+    (agreementHit.kind === 'echo_ai' || agreementHit.kind === 'pure_agreement' || agreementHit.kind === 'repeat_user') &&
+    remainingSec > 18 &&
+    (!matchedIntent ||
+      !['INT_GREET', 'INT_ABOUT_AI', 'INT_WRAP_UP', 'INT_WHO_WON', 'INT_REPEAT_QUESTION', 'INT_SWITCH_TOPIC', 'INT_HOW_TO_START', 'INT_SOURCES'].includes(matchedIntent.id))
+  ) {
+    fallbackReply =
+      pickUnusedVariant(agreementHit.replies, priorAiTextsNorm, followUpSeed) ||
+      agreementHit.replies[0];
   } else if (
     callbackHit &&
     remainingSec > 20 &&
@@ -2043,8 +2094,17 @@ export function retrieveForTurn({
     }
   }
 
+  const withPartialAgree =
+    agreementHit &&
+    agreementHit.kind === 'partial_agreement' &&
+    !/^(que bom|nisso|concordo|exato|perfeito|fico feliz|boa,|estamos)/i.test(fallbackReply)
+      ? `${agreementHit.prefix} ${fallbackReply}`
+      : fallbackReply;
+
   const polishedFallback = ensureSingleEndingQuestion(
-    applyTonePrefix(sanitizeNoEmDash(fallbackReply), userTone),
+    guardHit
+      ? sanitizeNoEmDash(withPartialAgree)
+      : applyTonePrefix(sanitizeNoEmDash(withPartialAgree), userTone),
   );
 
   const compactContext = formatCompactContext({
@@ -2059,7 +2119,18 @@ export function retrieveForTurn({
     matchedHumanosNodes,
     matchedHistoriaNodes,
     isAdvancedUser,
+    varHit: guardHit ? null : varHit,
   });
+
+  const guardInstruction = guardHit
+    ? `ALERTA DE RETÓRICA (${guardHit.label}): ${guardHit.explanation} Responda com calma, dignidade e sem sermão, nunca use identidade ou orientação sexual como ofensa, desmonte o desvio (ad hominem, espantalho ou fuga do assunto) e traga a conversa de volta ao tema "${topic}".\n\n`
+    : '';
+  const agreementInstruction = !guardHit && agreementHit
+    ? `${agreementHit.contextNote}\n\n`
+    : '';
+  const callbackInstruction = !guardHit && !agreementHit && callbackHit
+    ? `Callback de coerência detectado (priorize citar com respeito): ${callbackHit.reply}\n\n`
+    : '';
 
   return {
     matchedArgs,
@@ -2067,10 +2138,16 @@ export function retrieveForTurn({
     matchedFallacies,
     matchedBiases,
     matchedEpi,
-    detectedFallacy,
-    compactContext: callbackHit
-      ? `Callback de coerência detectado (priorize citar com respeito): ${callbackHit.reply}\n\n${compactContext}`
-      : compactContext,
+    detectedFallacy: guardHit
+      ? {
+          id: guardHit.id,
+          label: guardHit.label,
+          explanation: guardHit.explanation,
+          counter: guardHit.counter,
+          momentumReason: guardHit.momentumReason,
+        }
+      : detectedFallacy,
+    compactContext: `${guardInstruction}${agreementInstruction}${callbackInstruction}${compactContext}`,
     fallbackReply: polishedFallback,
     usedKeys: nextUsedKeys,
     isDevilAdvocate: devil,
@@ -2080,7 +2157,6 @@ export function retrieveForTurn({
 const EVIDENCE_SIGNAL_RE = /\b(exemplo|pesquisa|estudo|dado|estat[ií]stica|ci[eê]ncia|b12|prote[ií]na|ferro|custo|mercado|por cento|%|vacina|feij[aã]o|arroz|soja|ra[cç][aã]o|senci[eê]ncia|sofrimento|ecossistema|alternativa|cachorro|beb[eê]|crian[cç]a|antiespecis)\b/i;
 const LOGIC_SIGNAL_RE = /\b(porque|pois|portanto|logo|se .* ent[aã]o|crit[eé]rio|coer[eê]ncia|senci[eê]ncia|imparcial|diferente de|n[aã]o quer dizer|mesma regra|por isso|por outro lado)\b/i;
 const OVERCLAIM_RE = /\b(todo mundo que come|todos que comem|cura tudo|100% f[aá]cil|cem por cento f[aá]cil|sempre|nunca|[oó]bvio|claro que|ningu[eé]m precisa de nada|assassino)\b/i;
-const RUDE_RE = /\b(burro|idiota|chato|bobagem|rid[ií]culo|imbecil|est[uú]pido)\b/i;
 
 export function computeLocalMomentum({
   topic = '',
@@ -2112,6 +2188,12 @@ export function computeLocalMomentum({
     const text = row.text;
     const words = text.split(/\s+/).filter(Boolean).length;
     if (detectMetaConfusion(text) || detectGibberish(text)) continue;
+    const guardHit = detectRhetoricalGuard(text, { isDevilAdvocate: defendingVegan });
+    if (guardHit) {
+      score -= guardHit.kind === 'strawman' || guardHit.kind === 'red_herring' ? 7 : 10;
+      fallacyHits += 1;
+      continue;
+    }
     if (words >= 8 && words <= 85) score += 3;
     if (ADVANCED_REASONING_RE.test(text)) {
       score += 6;
@@ -2137,7 +2219,9 @@ export function computeLocalMomentum({
   const leader = userShare >= 54 ? 'USER' : userShare <= 46 ? 'GEMINI' : 'EVEN';
 
   let reason;
-  if (detectedFallacy) {
+  if (detectedFallacy?.momentumReason) {
+    reason = detectedFallacy.momentumReason;
+  } else if (detectedFallacy) {
     reason = `Vale refletir: ${detectedFallacy.label.toLowerCase()}`;
   } else if (leader === 'USER' && advancedSignals > 0) {
     reason = 'Ótimo nível: você trouxe distinções e raciocínio sofisticado';
@@ -2253,38 +2337,40 @@ export function buildLocalVerdict({ topic, userStance, geminiStance, transcript 
             intentHit.id === 'INT_COMPROMISE'),
       );
 
+    const guardHit = detectRhetoricalGuard(cleanText, { isDevilAdvocate: devil });
     const hit = detectFallacy(cleanText, { isUserDefendingVegan: devil });
+    const hasProblem = Boolean(hit || guardHit);
     substantiveTurns += 1;
     const hasLogic = LOGIC_SIGNAL_RE.test(cleanText);
     const hasEvidence = EVIDENCE_SIGNAL_RE.test(cleanText);
     const hasAdvanced = ADVANCED_REASONING_RE.test(cleanText) || nodeHitsForTurn.some((n) => n.id.startsWith('ADV_'));
     const hasNuance = NUANCE_RE.test(cleanText);
 
-    if (hasAdvanced && !hit) {
+    if (hasAdvanced && !hasProblem) {
       userLogic += 7;
       userPersuasion += 5;
       userEvidence += 4;
       gemPersuasion -= 2;
       advancedHits += 1;
     }
-    if (hasNuance && !hit) {
+    if (hasNuance && !hasProblem) {
       userComposure += 3;
       userPersuasion += 3;
       nuanceHits += 1;
     }
-    if (hasLogic && !hit) {
+    if (hasLogic && !hasProblem) {
       userLogic += 5;
       userPersuasion += 4;
       logicHits += 1;
     }
-    if (hasEvidence && !hit) {
+    if (hasEvidence && !hasProblem) {
       userEvidence += 7;
       evidenceHits += 1;
     }
-    if (words >= 10 && !hit) {
+    if (words >= 10 && !hasProblem) {
       userPersuasion += 4;
       userLogic += 2;
-    } else if (words < 5 && !isValidConciseTurn) {
+    } else if (words < 5 && !isValidConciseTurn && !guardHit) {
       userEvidence -= 4;
       userPersuasion -= 3;
       if (cracks.length < 3) {
@@ -2298,14 +2384,19 @@ export function buildLocalVerdict({ topic, userStance, geminiStance, transcript 
       }
     }
 
-    if (RUDE_RE.test(cleanText)) {
-      userComposure -= 12;
-      if (cracks.length < 3) {
-        cracks.push({
-          timestampSec: ts,
-          moment: sanitizeNoEmDash(clampString(`No trecho "${cleanText}", o tom acabou soando agressivo.`, 220)),
-          counter: 'Ataque sempre a ideia e não a pessoa; manter a calma convence bem mais em qualquer conversa real.',
-        });
+    if (guardHit) {
+      userLogic -= guardHit.penalties.logic;
+      userPersuasion -= guardHit.penalties.persuasion;
+      userComposure -= guardHit.penalties.composure;
+      if (!seenFallacies.has(guardHit.id)) {
+        seenFallacies.add(guardHit.id);
+        if (cracks.length < 3) {
+          cracks.push({
+            timestampSec: ts,
+            moment: sanitizeNoEmDash(clampString(`No trecho "${cleanText}", houve "${guardHit.label.toLowerCase()}": ${guardHit.explanation}`, 230)),
+            counter: sanitizeNoEmDash(clampString(guardHit.counter, 220)),
+          });
+        }
       }
     } else if (OVERCLAIM_RE.test(cleanText) && cracks.length < 3) {
       userLogic -= 3;
@@ -2318,7 +2409,7 @@ export function buildLocalVerdict({ topic, userStance, geminiStance, transcript 
       userPersuasion += 3;
     }
 
-    if (hit && !seenFallacies.has(hit.id)) {
+    if (hit && !guardHit && !seenFallacies.has(hit.id)) {
       seenFallacies.add(hit.id);
       userLogic -= 8;
       userPersuasion -= 6;

@@ -205,3 +205,157 @@ export function buildClosingSummary({ transcript, isDevilAdvocate, topic }) {
     ? `Fechando com respeito: eu ouvi bem seu ponto sobre "${snippet}". No fim, fica uma única pergunta pra levar pro dia a dia: se hoje dá pra comer bem sem causar dor, o que impede o primeiro passo?`
     : `Fechando nossa conversa sobre "${topic}": se hoje existe comida gostosa e acessível sem machucar ninguém, o que ainda impediria tentar uma mudança pequena?`;
 }
+
+const ECHO_STOPWORDS = new Set([
+  'para', 'como', 'mais', 'menos', 'muito', 'muita', 'muitos', 'muitas',
+  'isso', 'esse', 'essa', 'este', 'esta', 'eles', 'elas', 'voce', 'voces',
+  'nosso', 'nossa', 'nossos', 'nossas', 'com', 'sem', 'por', 'uma', 'uns',
+  'umas', 'dos', 'das', 'nos', 'nas', 'pelo', 'pela', 'pelos', 'pelas',
+  'seu', 'sua', 'seus', 'suas', 'sao', 'tem', 'ter', 'ser', 'foi', 'vai',
+  'mas', 'tambem', 'tudo', 'toda', 'todo', 'todos', 'pode', 'podem',
+  'deve', 'devem', 'sobre', 'porque', 'quando', 'onde', 'qual', 'quais',
+  'que', 'aqui', 'agora', 'acho', 'achar', 'coisa', 'coisas', 'gente',
+  'pessoa', 'pessoas', 'fazer', 'feita', 'feito', 'falar', 'disse', 'dizer',
+  'entao', 'ainda', 'mesmo', 'mesma', 'apenas', 'somente', 'entre', 'depois',
+  'antes', 'sim', 'nao', 'nem', 'nada', 'faz', 'parte', 'ver', 'fala',
+  'falou', 'falando', 'tema', 'ponto', 'lado', 'dessa', 'desse', 'disso',
+  'nesse', 'nessa', 'nisso', 'algo', 'algum', 'alguma', 'nenhum', 'nenhuma',
+  'outra', 'outro', 'outras', 'outros', 'assim', 'tinha', 'tipo', 'cada',
+  'dia', 'ideia', 'pouco', 'meu', 'minha', 'meus', 'minhas', 'dele', 'dela',
+  'esta', 'estao', 'estava', 'estou', 'pra', 'pro', 'ate', 'concordo',
+  'verdade', 'razao', 'sentido', 'exato', 'exatamente', 'certo', 'justo',
+]);
+
+const EXPLICIT_AGREE_RE = /\b(concordo|concordamos|estou de acordo|to de acordo|tamo junto|isso mesmo|exatamente|exato|bem isso|e isso ai|falou tudo|tem toda razao|voce tem razao|vc tem razao|tem razao|faz todo sentido|faz sentido|e verdade|verdade mesmo|pura verdade|realmente|sem duvida|com certeza|ta certo|acertou|me convenceu|fecho contigo|penso igual|penso o mesmo|eu tambem acho|tambem penso assim|eu tambem penso|nunca tinha pensado|pensando bem|bom ponto|ponto bom)\b/;
+const DISAGREE_GUARD_RE = /\b(nao concordo|discordo|nao faz sentido|nao tem razao|nao e verdade|nao e bem assim|nao acho|nunca concordei|nada a ver|claro que nao|de jeito nenhum|nao me convenceu|nao ta certo|mentira|errado|bobagem|falso|nao acredito|duvido)\b/;
+const CONTRAST_PIVOT_RE = /\b(mas|porem|contudo|entretanto|todavia|so que|ainda assim|por outro lado|no entanto|mesmo assim|apesar disso)\b/;
+const SARCASM_RE = /\b(sei sei|aham ta|ta bom entao|claro ne|so que nao)\b/;
+
+function tokenizeForEcho(norm) {
+  const seen = new Set();
+  const out = [];
+  for (const raw of norm.split(' ')) {
+    if (raw.length < 4 || ECHO_STOPWORDS.has(raw) || seen.has(raw)) continue;
+    const stem = raw.replace(/(?:oes|aes)$/, 'ao').replace(/es$/, '').replace(/s$/, '');
+    if (stem.length < 3 || ECHO_STOPWORDS.has(stem) || seen.has(stem)) continue;
+    seen.add(stem);
+    out.push(stem);
+  }
+  return out;
+}
+
+function measureOverlap(userTokens, targetNorm) {
+  if (userTokens.length < 2 || !targetNorm) return 0;
+  const targetTokens = new Set(tokenizeForEcho(targetNorm));
+  if (targetTokens.size === 0) return 0;
+  let hit = 0;
+  for (const t of userTokens) {
+    if (targetTokens.has(t)) hit++;
+  }
+  return hit / userTokens.length;
+}
+
+export function detectAgreementOrEcho(transcript = [], currentUserMessage = '', { isDevilAdvocate = false } = {}) {
+  const norm = normMB(currentUserMessage);
+  if (!norm || norm.length < 4) return null;
+  if (SARCASM_RE.test(norm)) return null;
+
+  const hasDisagree = DISAGREE_GUARD_RE.test(norm);
+  const hasExplicitAgree = !hasDisagree && EXPLICIT_AGREE_RE.test(norm);
+  const hasContrast = CONTRAST_PIVOT_RE.test(norm);
+  const userTokens = tokenizeForEcho(norm);
+
+  // Ignora respostas que perguntam "quem ganhou" ou "repete a pergunta".
+  if (/\b(quem ganhou|repete|repita|qual foi a pergunta|oi |ola |bom dia|boa tarde|boa noite)\b/.test(norm)) {
+    return null;
+  }
+
+  // 1. Verifica se a pessoa repetiu um argumento que a própria IA já trouxe.
+  if (!hasDisagree && !hasContrast && userTokens.length >= 3) {
+    const aiRows = [...transcript]
+      .filter((t) => t.speaker === 'GEMINI' && t.text)
+      .reverse()
+      .slice(0, 6);
+    for (const row of aiRows) {
+      const aiNorm = normMB(row.text);
+      const overlap = measureOverlap(userTokens, aiNorm);
+      // Evita falso positivo quando o usuário apenas repete a pergunta final da IA.
+      const statementsOnly = String(row.text || '')
+        .split(/(?<=[.!?])\s+/)
+        .filter((s) => !s.trim().endsWith('?'))
+        .join(' ');
+      const stmtOverlap = measureOverlap(userTokens, normMB(statementsOnly));
+      if (stmtOverlap >= 0.72 || (overlap >= 0.8 && userTokens.length >= 4 && stmtOverlap >= 0.5)) {
+        const aiPool = isDevilAdvocate
+          ? [
+              'Parece que nisso a gente concorda! Esse é justamente um ponto que eu já tinha levantado há pouco. Dando um passo além, qual seria o próximo desafio mais forte pro seu lado?',
+              'Boa, estamos alinhados nesse ponto, eu mesmo tinha citado isso agora há pouco! Saindo dessa parte que já concordamos, qual argumento você ainda acha decisivo?',
+            ]
+          : [
+              'Olha que legal, parece que nisso a gente concorda! Eu tinha trazido esse mesmo ponto há pouco. Como já estamos na mesma página aqui, o que ainda pesa do outro lado pra você?',
+              'Nisso a gente tá falando a mesma língua! Esse é um ponto que eu já concordo com você e citei logo acima. Indo um passo além, o que seria mais difícil mudar na prática?',
+            ];
+        return {
+          kind: 'echo_ai',
+          replies: aiPool,
+          contextNote: 'O usuário repetiu um argumento que a própria IA já apresentou. Diga claramente que vocês concordam nesse ponto e avance para um novo ângulo.',
+        };
+      }
+    }
+  }
+
+  // 2. Concordância explícita (pura ou parcial com "mas / só que / porém").
+  if (hasExplicitAgree) {
+    if (hasContrast) {
+      return {
+        kind: 'partial_agreement',
+        prefix: 'Nisso a gente concorda!',
+        contextNote: 'O usuário concordou em parte e trouxe uma ressalva ("mas / só que / porém"). Reconheça explicitamente o ponto em que concordam e responda com calma à ressalva.',
+      };
+    }
+    const agreePool = isDevilAdvocate
+      ? [
+          'Que bom, nisso a gente concorda! Fico feliz quando o debate avança em cima de pontos em comum. Seguindo daqui, qual ponto mais difícil ainda vale testar?',
+          'Perfeito, estamos de acordo nisso! Já que fechamos essa parte juntos, o que você diria para alguém que ainda hesita na prática?',
+        ]
+      : [
+          'Que bom, nisso a gente concorda! Quando a gente olha com calma, fica bem mais fácil achar terreno comum. Indo um passo além: o que ainda te parece difícil de mudar no dia a dia?',
+          'Fico feliz que a gente concorde nesse ponto! Não precisa mudar tudo de uma vez nem buscar perfeição: qual seria uma troca simples que faria sentido pra você?',
+        ];
+    return {
+      kind: 'pure_agreement',
+      replies: agreePool,
+      contextNote: 'O usuário concordou explicitamente com o ponto. Reconheça com clareza que vocês concordam e avance com uma única pergunta leve e prática.',
+    };
+  }
+
+  // 3. Usuário repetiu um argumento que ele mesmo já trouxe antes na rodada.
+  if (!hasDisagree && !hasContrast && userTokens.length >= 3) {
+    const prevUserRows = [...transcript]
+      .filter((t) => t.speaker === 'YOU' && t.text)
+      .reverse()
+      .slice(0, 6);
+    for (const row of prevUserRows) {
+      const prevNorm = normMB(row.text);
+      if (prevNorm === norm || measureOverlap(userTokens, prevNorm) >= 0.78) {
+        const repeatPool = isDevilAdvocate
+          ? [
+              'A gente já passou por esse ponto agora há pouco, e eu ouvi bem o que você trouxe. Pra não ficar andando em círculos, quer tentar outro ângulo mais forte?',
+              'Esse mesmo argumento já apareceu antes na conversa e ficou registrado! Qual outro motivo diferente você ainda usa pra defender seu lado?',
+            ]
+          : [
+              'A gente já conversou sobre esse mesmo ponto há pouco! Eu entendo por que ele pesa pra você, mas pra nossa conversa render mais: tem algum outro ponto que você ainda queria testar?',
+              'Boa, você voltou num ponto que já trouxemos agora pouco! Deixando esse de lado por um instante, qual outro lado dessa conversa mais te chama atenção?',
+            ];
+        return {
+          kind: 'repeat_user',
+          replies: repeatPool,
+          contextNote: 'O usuário repetiu um argumento que já havia apresentado antes. Reconheça com educação que esse ponto já foi tratado e convide um novo ângulo.',
+        };
+      }
+    }
+  }
+
+  return null;
+}
+
