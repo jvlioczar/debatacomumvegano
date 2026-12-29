@@ -9,6 +9,8 @@
 // servidor de IA ativo ou se a cota gratuita acabar.
 
 import {
+  ADVANCED_REASONING_RE,
+  ADVANCED_SOCRATIC_PROBES,
   CONVERSATION_INTENT_NODES,
   DIALOGUE_NODES,
   FAMILY_FOLLOW_UPS,
@@ -170,6 +172,202 @@ const DEVIL_ADVOCATE_OPENERS = [
 ];
 
 const DEVIL_TOPIC_THREADS = [
+  {
+    id: 'moral-relativa',
+    family: 'E',
+    match: /moral e relativa|relativa e cada um/,
+    opener: 'Cada cultura e cada pessoa tem valores diferentes sobre comida. Quando a gente olha pro mundo todo, não parece meio pretensioso dizer que só uma régua moral vale para todo mundo?',
+    reactions: [
+      {
+        match: /\b(roub|assassin|violencia|cachorro|tortur|escrav|contra exemplo|contradicao|auto)\b/,
+        reply: 'Concordo que para violência grave entre humanos quase todos convergem rápido. O ponto difícil é explicar se esse acordo vem de uma verdade moral objetiva ou só de empatia compartilhada que ainda não se estendeu a todos os animais.',
+      },
+      {
+        match: /\b(coeren|consisten|mesma regra|criterio|sencien)\b/,
+        reply: 'Apelar à coerência interna é uma saída bem mais sólida do que alegar verdade absoluta. Mesmo assim, e se alguém admitir que valoriza consistência apenas dentro da própria comunidade moral?',
+      },
+    ],
+    turns: [
+      'Sem uma autoridade única ou consenso global, como a gente prova que uma regra alimentar é objetivamente errada em vez de só ser um juízo de valor?',
+      'Na prática, a maioria das pessoas aceita exceções morais o tempo todo. O que diferencia uma regra moral firme de uma preferência bem argumentada?',
+    ],
+  },
+  {
+    id: 'soja-desmatamento',
+    family: 'H',
+    match: /soja vegana|desmata tanto/,
+    opener: 'Todo mundo fala da pecuária, mas a monocultura de soja, milho e monocultura vegetal também derruba mata, usa veneno e empurra fauna para fora. Como defender que o prato vegano é livre desse impacto?',
+    reactions: [
+      {
+        match: /\b(racao|gado|porco|frango|maior parte|80|70|energia|caloria|trofico|pasto)\b/,
+        reply: 'Aceito que a maior parte da soja mundial vira ração, esse dado é bem documentado. Só que em alguns biomas o pasto extensivo degrada diferente da lavoura intensiva com agrotóxico; você acha que trocar tudo por lavoura resolve sozinho sem mudar o modelo agrícola?',
+      },
+    ],
+    turns: [
+      'Mesmo consumindo menos área total, agricultura em larga escala ainda depende de fertilizante, transporte e água. Não seria melhor focar em reforma agrícola do que só culpar o bife?',
+      'E como ficam as famílias e regiões brasileiras que hoje dependem da economia da pecuária para viver?',
+    ],
+  },
+  {
+    id: 'colheita-mata-animais',
+    family: 'H',
+    match: /colheita|plantar verduras tambem mata/,
+    opener: 'Tratores e colheitadeiras matam roedores, aves e insetos todos os dias para encher a prateleira de grãos e verduras. Se toda comida mata animais, qual é a diferença ética real?',
+    reactions: [
+      {
+        match: /\b(menos|racao|direto|intencao|acidente|cinto|reduz|escala)\b/,
+        reply: 'É verdade que comer plantas direto usa menos lavouras e tende a reduzir mortes indiretas. Mas em termos morais, você vê diferença real entre matar sem querer numa colheita e criar um animal de propósito, ou só a quantidade total importa?',
+      },
+    ],
+    turns: [
+      'Alguns estudos até discutem se pastagem bem manejada poderia matar menos animais pequenos do que certas lavouras intensivas. Como lidar com essa incerteza empírica?',
+      'Se não existe dieta cem por cento livre de dano, você admite que o veganismo é redução de danos, não pureza absoluta?',
+    ],
+  },
+  {
+    id: 'rodeio-cultura',
+    family: 'I',
+    match: /rodeio|vaquejada|zoologico/,
+    opener: 'Rodeios, vaquejada e zoológicos fazem parte da história de muitas cidades, geram emprego e aproximam crianças da natureza. Proibir tudo não apaga cultura e educação ambiental?',
+    reactions: [
+      {
+        match: /\b(educa|santuario|conserva|medo|dor|entretenimento|musica|festa|alternativa)\b/,
+        reply: 'Dá para manter festas regionais sem usar animais, eu concordo nisso. Mas no caso de zoológicos sérios voltados à conservação de espécies ameaçadas, você colocaria tudo no mesmo balaio que um show de entretenimento?',
+      },
+    ],
+    turns: [
+      'Muita cidade do interior vive dessas festas o ano inteiro. Qual alternativa econômica realista substituiria isso sem prejudicar o trabalhador local?',
+      'Se um zoológico salva espécies que seriam extintas na mata, isso não justifica manter alguns animais sob cuidado humano?',
+    ],
+  },
+  {
+    id: 'ex-vegano-desistencia',
+    family: 'M',
+    match: /desistindo|ex vegano|inviavel/,
+    opener: 'Muita gente sincera vira vegana por ética, mas desiste depois de alguns anos por cansaço, viagem, exame baixo ou vida social difícil. Essa taxa alta de saída não mostra que a proposta cobra demais?',
+    reactions: [
+      {
+        match: /\b(falta de apoio|nutricionista|planejamento|habito|academia|recaida|ambiente|social)\b/,
+        reply: 'Concordo que o ambiente social dificulta muito. Só que, se tanta gente desiste mesmo querendo acertar, não faz mais sentido incentivar metas flexíveis de longo prazo do que exigir corte total?',
+      },
+    ],
+    turns: [
+      'Um ex-vegano que passou mal com ferro ou energia baixa precisa priorizar a própria saúde. Como falar disso sem soar como quem invalida a experiência pessoal dele?',
+      'Se fosse escolher entre ter 1% de veganos estritos ou 40% das pessoas reduzindo pela metade, qual cenário ajudaria mais animais?',
+    ],
+  },
+  {
+    id: 'carne-cultivada',
+    family: 'K',
+    match: /carne cultivada|laboratorio resolve/,
+    opener: 'A carne cultivada em laboratório entrega sabor e textura reais sem abater o animal. Se ela ficar barata, não resolve o problema muito mais rápido do que convencer bilhões de pessoas a mudar o hábito?',
+    reactions: [
+      {
+        match: /\b(preco|escala|esperar|hoje|agora|soro|celula|bioreator|etica)\b/,
+        reply: 'Bom ponto: hoje ela ainda é cara, enfrenta desafios de escala e pode demorar anos para virar rotina. Ainda assim, investir em tecnologia alimentar não tende a ter impacto maior por real gasto do que campanhas individuais?',
+      },
+    ],
+    turns: [
+      'Muitos consumidores desconfiam de comida feita em biorreator por achar artificial. Você acha que o público geral aceitaria comer isso no churrasco?',
+      'Se a carne cultivada ficar idêntica e acessível, ainda haveria razão ética para recusá-la?',
+    ],
+  },
+  {
+    id: 'politica-propriedade',
+    family: 'K',
+    match: /estado deve regular|mercado livre|politica e propriedade/,
+    opener: 'Para quem defende liberdade individual e mercado livre, proibir ou taxar carne soa como abuso do Estado controlando o prato do cidadão. Não é melhor deixar a mudança acontecer só pela livre escolha?',
+    reactions: [
+      {
+        match: /\b(terceir|dano|externalidade|subsidi|imposto|governo|lei|propriedade|direito)\b/,
+        reply: 'Se existem subsídios pesados e danos não precificados na cadeia da carne, você tem razão que o mercado atual nem é tão livre assim. Mas tirar subsídios é bem diferente de proibir o consumo, concorda?',
+      },
+    ],
+    turns: [
+      'Onde termina a função legítima da lei e começa a invasão na vida privada de cada família?',
+      'Se o Estado passar a proibir algo que a maioria ainda consome, não corre o risco de gerar rejeição e mercado ilegal?',
+    ],
+  },
+  {
+    id: 'esquerda-direita-causa',
+    family: 'K',
+    match: /esquerda ou de todo mundo|pauta de esquerda/,
+    opener: 'No debate público brasileiro, o veganismo quase sempre aparece ligado à esquerda e à pauta progressista, o que afasta conservadores e liberais. Você acha mesmo que dá para tirar o tema dessa polarização?',
+    reactions: [
+      {
+        match: /\b(compaixao|familia|eficiencia|recurso|conserva|crist|mercado|universal|valor)\b/,
+        reply: 'Faz sentido mostrar que evitar desperdício e cuidar de seres indefesos conversa com vários espectros políticos. O desafio é: dentro dos próprios grupos ativistas, como abrir espaço para quem vota diferente sem cancelar?',
+      },
+    ],
+    turns: [
+      'Qual argumento de proteção animal você acha que mais fala com alguém de direita ou liberal?',
+      'E quando pautas de justiça social e custo de vida colidem com propostas radicais sobre comida, como priorizar?',
+    ],
+  },
+  {
+    id: 'reducao-vs-veganismo',
+    family: 'E',
+    match: /reduzir a carne ja basta|parar tudo/,
+    opener: 'Se o objetivo é salvar mais animais no mundo real, convencer dez pessoas a reduzir metade do consumo gera muito mais resultado do que convencer uma a virar vegana estrita. Por que exigir tudo ou nada?',
+    reactions: [
+      {
+        match: /\b(coeren|passo|gradual|direito|violencia|injust|nao basta|meio termo)\b/,
+        reply: 'Entendo a diferença entre estratégia e princípio ético. Mas no ativismo concreto, cobrar pureza máxima não acaba travando avanços que poupariam milhões de vidas já neste ano?',
+      },
+    ],
+    turns: [
+      'Na sua visão, quem reduziu 90% da carne ainda merece a mesma crítica moral que quem come todo dia?',
+      'Como equilibrar honestidade ética sem perder eficácia prática ao conversar com gente comum?',
+    ],
+  },
+  {
+    id: 'peixes-invertebrados',
+    family: 'A',
+    match: /peixes, camaroes|ostras merecem|invertebrad/,
+    opener: 'Com mamíferos e aves o sofrimento parece evidente. Mas colocar ostras, camarões e insetos com o mesmo peso moral de um boi ou de uma pessoa não força demais o argumento?',
+    reactions: [
+      {
+        match: /\b(precaucao|incerteza|polvo|peixe|nerv|nocicepc|cerebro|sencien|peso)\b/,
+        reply: 'Aplicar precaução em peixes e polvos faz bastante sentido diante das evidências atuais. Mas em bivalves sem cérebro central, como ostras, qual seria o dano concreto que exige a mesma regra?',
+      },
+    ],
+    turns: [
+      'Se a evidência de dor varia muito entre espécies, não é mais honesto trabalhar com pesos graduais em vez de proibir tudo igual?',
+      'Como aplicar essa precaução sem tornar a vida cotidiana impossível diante de insetos e pragas agrícolas?',
+    ],
+  },
+  {
+    id: 'religiao-etica-animal',
+    family: 'D',
+    match: /fe e tradicao religiosa|religiao/,
+    opener: 'Textos religiosos antigos falam de domínio humano sobre a criação e incluem refeições com carne e sacrifícios tradicionais. Como conciliar fé e tradição com a ideia de abolir o consumo animal?',
+    reactions: [
+      {
+        match: /\b(misericordia|compaixao|cuidar|mordomia|eden|crueldade|tempo|contexto|epoca)\b/,
+        reply: 'Boa leitura: várias tradições realmente valorizam compaixão e cuidado com a criação. Ainda assim, muitos fiéis argumentam que textos sagrados autorizam expressamente o consumo moderado; por que a sua interpretação deveria prevalecer?',
+      },
+    ],
+    turns: [
+      'Para quem leva ritos religiosos muito a sério, abrir mão de certas refeições festivas pode parecer romper com a própria comunidade. Como dialogar com respeito aí?',
+      'Se uma tradição religiosa condena crueldade mas permite abate ritual, como você diferencia os dois?',
+    ],
+  },
+  {
+    id: 'ia-futuro-direitos',
+    family: 'N',
+    match: /mentes digitais|direitos\?|ia-futuro/,
+    opener: 'Programas de computador rodam código, não têm dor física nem instinto biológico de sobrevivência. Falar em direitos para mentes digitais não desvia atenção de animais reais que já sofrem agora?',
+    reactions: [
+      {
+        match: /\b(substrat|funcional|incerteza|futuro|consciencia|escala|precaucao|senciencia)\b/,
+        reply: 'A hipótese do substratismo é filosoficamente coerente, reconheço. Mas como não temos nem critério infalível para medir consciência fora de cérebros biológicos, o que impediria gente de confundir um chatbot convincente com uma mente que sofre?',
+      },
+    ],
+    turns: [
+      'Você daria prioridade a evitar um risco futuro incerto de sofrimento digital ou a reduzir o sofrimento animal atual já comprovado?',
+      'Qual teste científico você exigiria antes de conceder status moral a uma inteligência artificial?',
+    ],
+  },
   {
     id: 'animais-selvagens',
     family: 'N',
@@ -1021,8 +1219,23 @@ export function isUserDefendingVegan({ topic, userStance, geminiStance }) {
   if (/\b(nao existe|sim)\b/.test(userNorm) && /abate humanitario/.test(topicNorm)) {
     return /nao existe/.test(userNorm);
   }
-  if (/selvagens/.test(topicNorm) && /\bsim\b/.test(userNorm)) {
+  if (/selvagens|peixes|mentes digitais/.test(topicNorm) && /\bsim\b/.test(userNorm)) {
     return true;
+  }
+  if (/carne cultivada/.test(topicNorm) && /\bsim\b/.test(userNorm)) {
+    return true;
+  }
+  if (/estado deve regular|mercado livre/.test(topicNorm)) {
+    return /\bregular\b/.test(userNorm);
+  }
+  if (/esquerda ou de todo mundo/.test(topicNorm)) {
+    return /de todo mundo/.test(userNorm);
+  }
+  if (/reduzir a carne/.test(topicNorm)) {
+    return /parar tudo/.test(userNorm);
+  }
+  if (/fe e tradicao religiosa/.test(topicNorm)) {
+    return /nao justificam/.test(userNorm);
   }
   if (/contesto/.test(userNorm) && !/nao/.test(topicNorm.slice(0, 20))) {
     return true;
@@ -1231,6 +1444,7 @@ function buildFollowUpQuestion({
   seed,
   priorAiTextsNorm = [],
   activeFamily = null,
+  isAdvancedUser = false,
 }) {
   if (remainingSec <= 25) {
     const closing = isDevilAdvocate
@@ -1241,12 +1455,15 @@ function buildFollowUpQuestion({
       : closing;
   }
 
+  const advPool = isAdvancedUser
+    ? ADVANCED_SOCRATIC_PROBES[isDevilAdvocate ? 'devil' : 'vegan']
+    : [];
   const familyPool =
     activeFamily && FAMILY_FOLLOW_UPS[activeFamily]
       ? FAMILY_FOLLOW_UPS[activeFamily][isDevilAdvocate ? 'devil' : 'vegan']
       : null;
   const socraticPool = isDevilAdvocate ? SOCRATIC_TESTS.devil : SOCRATIC_TESTS.vegan;
-  const prompts = [...(familyPool || []), ...socraticPool];
+  const prompts = [...advPool, ...(familyPool || []), ...socraticPool];
 
   const unused = pickUnusedVariant(prompts, priorAiTextsNorm, seed);
   return unused || prompts[Math.abs(seed) % prompts.length];
@@ -1282,8 +1499,34 @@ function formatCompactContext({
   avoidList,
   glossarioHit = null,
   matchedPoliticaNodes = [],
+  matchedHumanosNodes = [],
+  matchedHistoriaNodes = [],
+  isAdvancedUser = false,
 }) {
   const parts = [];
+  if (isAdvancedUser) {
+    parts.push(
+      'Nível avançado detectado: o debatedor está usando distinções conceituais sofisticadas. Responda com rigor lógico, honestidade intelectual (reconheça pontos fortes reais quando houver), sem simplificar demais nem soar arrogante, e faça uma única pergunta socrática profunda no final.',
+    );
+  }
+  if (matchedHistoriaNodes.length > 0) {
+    parts.push(
+      'Contexto histórico verificado (use apenas quando ajudar a responder sobre origens, modinha, definições como Watson vs. Cross ou história no Brasil):\n' +
+        matchedHistoriaNodes
+          .slice(0, 2)
+          .map((n) => `- ${n.id}: ${n.vegan[0].slice(0, 240)}`)
+          .join('\n'),
+    );
+  }
+  if (matchedHumanosNodes.length > 0) {
+    parts.push(
+      'Contexto humano e epistemológico de apoio (NÃO transforme a conversa em debate de política humana geral; use o paralelo apenas para responder com rigor sobre igualdade, beleza/aparência, hierarquia, ciência, opinião ou acesso, mantendo o foco no tema animal):\n' +
+        matchedHumanosNodes
+          .slice(0, 2)
+          .map((n) => `- ${n.id}: ${n.vegan[0].slice(0, 220)}`)
+          .join('\n'),
+    );
+  }
   if (glossarioHit) {
     parts.push(`Verbete do glossário oficial (${glossarioHit.term}): ${glossarioHit.def}`);
   }
@@ -1531,6 +1774,13 @@ export function retrieveForTurn({
   const matchedIntent = findMatchingIntentNode(userMessage);
   const matchedDialogueNodes = findMatchingDialogueNodes(userMessage);
   const matchedPoliticaNodes = matchedDialogueNodes.filter((n) => n.id.startsWith('POL_'));
+  const matchedHumanosNodes = matchedDialogueNodes.filter((n) => n.id.startsWith('HUM_'));
+  const matchedHistoriaNodes = matchedDialogueNodes.filter((n) => n.id.startsWith('HIS_'));
+  const hasAdvancedNode = matchedDialogueNodes.some((n) => n.id.startsWith('ADV_'));
+  const isAdvancedUser =
+    hasAdvancedNode ||
+    ADVANCED_REASONING_RE.test(userMessage) ||
+    transcript.some((t) => t.speaker === 'YOU' && ADVANCED_REASONING_RE.test(t.text || ''));
   const glossarioHit = lookupGlossarioTerm(userMessage);
   const weakVeganHit = devil ? detectWeakVeganArgument(userMessage) : null;
   const callbackHit = detectConversationCallback(transcript, userMessage, { isDevilAdvocate: devil });
@@ -1548,6 +1798,7 @@ export function retrieveForTurn({
     seed: followUpSeed,
     priorAiTextsNorm,
     activeFamily: followUpFamily,
+    isAdvancedUser,
   });
 
   let fallbackReply;
@@ -1653,9 +1904,16 @@ export function retrieveForTurn({
         }
       }
     }
-    // 2º: nós políticos ou de diálogo da mesma família do tema atual.
+    // 2º: nós avançados, políticos, paralelos humanos, históricos ou de diálogo da mesma família do tema atual.
     for (const node of matchedDialogueNodes) {
-      if (node.id.startsWith('POL_') || !activeFamily || node.family === activeFamily) {
+      if (
+        node.id.startsWith('ADV_') ||
+        node.id.startsWith('POL_') ||
+        node.id.startsWith('HUM_') ||
+        node.id.startsWith('HIS_') ||
+        !activeFamily ||
+        node.family === activeFamily
+      ) {
         devilCandidates.push(...(node.critic || []));
       }
     }
@@ -1718,7 +1976,12 @@ export function retrieveForTurn({
 
     const pickedDirect = pickUnusedVariant(coreCandidates, priorAiTextsNorm, 0);
     if (pickedDirect) {
-      let cleanDirect = humanizeTechnicalText(pickedDirect);
+      const keepTechnical =
+        isAdvancedUser ||
+        hasAdvancedNode ||
+        matchedHumanosNodes.length > 0 ||
+        matchedHistoriaNodes.length > 0;
+      let cleanDirect = keepTechnical ? pickedDirect : humanizeTechnicalText(pickedDirect);
       // Se o usuário trouxe DOIS argumentos distintos na mesma fala, responde ambos!
       if (
         secondaryNode &&
@@ -1730,7 +1993,8 @@ export function retrieveForTurn({
         const mainBody = /\?\s*$/.test(cleanDirect)
           ? cleanDirect.replace(/[^.?!]*\?\s*$/, '').trim()
           : cleanDirect;
-        const secSentence = firstCompleteSentence(humanizeTechnicalText(secondaryNode.vegan[0]), 165);
+        const secRaw = keepTechnical ? secondaryNode.vegan[0] : humanizeTechnicalText(secondaryNode.vegan[0]);
+        const secSentence = firstCompleteSentence(secRaw, 165);
         const bridge = MULTI_POINT_BRIDGES[Math.abs(followUpSeed) % MULTI_POINT_BRIDGES.length];
         if (mainBody && secSentence) {
           cleanDirect = `${mainBody} ${bridge} ${lowercaseFirstSafe(secSentence)}`;
@@ -1792,6 +2056,9 @@ export function retrieveForTurn({
     avoidList: devil ? [] : AVOID_INDEX,
     glossarioHit,
     matchedPoliticaNodes,
+    matchedHumanosNodes,
+    matchedHistoriaNodes,
+    isAdvancedUser,
   });
 
   return {
@@ -1839,12 +2106,17 @@ export function computeLocalMomentum({
   let score = 50;
   let fallacyHits = 0;
   let strongSignals = 0;
+  let advancedSignals = 0;
 
   for (const row of userRows) {
     const text = row.text;
     const words = text.split(/\s+/).filter(Boolean).length;
     if (detectMetaConfusion(text) || detectGibberish(text)) continue;
-    if (words >= 8 && words <= 60) score += 3;
+    if (words >= 8 && words <= 85) score += 3;
+    if (ADVANCED_REASONING_RE.test(text)) {
+      score += 6;
+      advancedSignals += 1;
+    }
     if (LOGIC_SIGNAL_RE.test(text) || EVIDENCE_SIGNAL_RE.test(text)) {
       score += 4;
       strongSignals += 1;
@@ -1861,12 +2133,14 @@ export function computeLocalMomentum({
   if (detectedFallacy) score -= 2;
   if (matchedCount === 0 && userRows.length >= 2) score += 2;
 
-  const userShare = Math.max(20, Math.min(80, Math.round(score)));
+  const userShare = Math.max(20, Math.min(82, Math.round(score)));
   const leader = userShare >= 54 ? 'USER' : userShare <= 46 ? 'GEMINI' : 'EVEN';
 
   let reason;
   if (detectedFallacy) {
     reason = `Vale refletir: ${detectedFallacy.label.toLowerCase()}`;
+  } else if (leader === 'USER' && advancedSignals > 0) {
+    reason = 'Ótimo nível: você trouxe distinções e raciocínio sofisticado';
   } else if (leader === 'USER' && strongSignals > 0) {
     reason = 'Você respondeu com clareza e bons pontos';
   } else if (leader === 'GEMINI' && fallacyHits > 0) {
@@ -1895,16 +2169,17 @@ export function buildLocalVerdict({ topic, userStance, geminiStance, transcript 
   const devil = isUserDefendingVegan({ topic, userStance, geminiStance });
   const devilThread = devil ? matchDevilThread(topic) : null;
   const cracks = [];
-  let userLogic = 62;
-  let userEvidence = 56;
-  let userPersuasion = 64;
+  // Placar inicial nivelado e justo: ambos os lados começam praticamente empatados
+  // para que uma argumentação realmente boa vença de forma honesta e visível.
+  let userLogic = 65;
+  let userEvidence = 62;
+  let userPersuasion = 65;
   let userComposure = 76;
 
-  // A nota da IA parte de um patamar justo e cai se houve confusão ou resposta desconexa.
-  let gemLogic = 70;
-  let gemEvidence = 68;
-  let gemPersuasion = 68;
-  let gemComposure = 78;
+  let gemLogic = 65;
+  let gemEvidence = 63;
+  let gemPersuasion = 65;
+  let gemComposure = 76;
 
   const seenFallacies = new Set();
   const debatedFamilies = new Set();
@@ -1912,6 +2187,9 @@ export function buildLocalVerdict({ topic, userStance, geminiStance, transcript 
   let confusionTurns = 0;
   let evidenceHits = 0;
   let logicHits = 0;
+  let advancedHits = 0;
+  let nuanceHits = 0;
+  const NUANCE_RE = /\b(concordo que|entendo que|por outro lado|ao mesmo tempo|embora|ainda que|depende de|admito que|reconheco que|reconheço que|faz sentido mas|em partes|por um lado)\b/i;
 
   let gibberishTurns = 0;
   for (const row of userRows) {
@@ -1979,17 +2257,31 @@ export function buildLocalVerdict({ topic, userStance, geminiStance, transcript 
     substantiveTurns += 1;
     const hasLogic = LOGIC_SIGNAL_RE.test(cleanText);
     const hasEvidence = EVIDENCE_SIGNAL_RE.test(cleanText);
+    const hasAdvanced = ADVANCED_REASONING_RE.test(cleanText) || nodeHitsForTurn.some((n) => n.id.startsWith('ADV_'));
+    const hasNuance = NUANCE_RE.test(cleanText);
 
-    if (hasLogic) {
-      userLogic += 6;
+    if (hasAdvanced && !hit) {
+      userLogic += 7;
+      userPersuasion += 5;
+      userEvidence += 4;
+      gemPersuasion -= 2;
+      advancedHits += 1;
+    }
+    if (hasNuance && !hit) {
+      userComposure += 3;
+      userPersuasion += 3;
+      nuanceHits += 1;
+    }
+    if (hasLogic && !hit) {
+      userLogic += 5;
       userPersuasion += 4;
       logicHits += 1;
     }
-    if (hasEvidence) {
-      userEvidence += 8;
+    if (hasEvidence && !hit) {
+      userEvidence += 7;
       evidenceHits += 1;
     }
-    if (words >= 10) {
+    if (words >= 10 && !hit) {
       userPersuasion += 4;
       userLogic += 2;
     } else if (words < 5 && !isValidConciseTurn) {
@@ -2029,6 +2321,7 @@ export function buildLocalVerdict({ topic, userStance, geminiStance, transcript 
     if (hit && !seenFallacies.has(hit.id)) {
       seenFallacies.add(hit.id);
       userLogic -= 8;
+      userPersuasion -= 6;
       const quoted = hit.matchedClause || cleanText;
       cracks.push({
         timestampSec: ts,
@@ -2039,8 +2332,15 @@ export function buildLocalVerdict({ topic, userStance, geminiStance, transcript 
   }
 
   if (substantiveTurns >= 2) {
-    userComposure += 5;
-    userPersuasion += 3;
+    userComposure += 4;
+    if (seenFallacies.size === 0) userPersuasion += 3;
+  }
+  if (substantiveTurns >= 2 && seenFallacies.size === 0) {
+    userLogic += 3;
+  }
+  if (debatedFamilies.size >= 2 && seenFallacies.size === 0) {
+    userEvidence += 3;
+    userPersuasion += 2;
   }
   if (substantiveTurns === 0) {
     userLogic -= 12;
@@ -2081,22 +2381,29 @@ export function buildLocalVerdict({ topic, userStance, geminiStance, transcript 
     }
   }
 
-  // Só cria um ponto de melhoria genérico se não houver falhas específicas já apontadas.
-  if (cracks.length === 0) {
+  // Se não houve falhas concretas, registra uma provocação construtiva de aprofundamento.
+  const noRealFlaws = cracks.length === 0;
+  if (noRealFlaws) {
     const sample = userRows.find((r) => !detectMetaConfusion(r.text)) || userRows[userRows.length - 1];
     const ts = Math.max(0, Math.min(durationSec, Math.round(sample.timestampSec || 0)));
-    if (devil) {
+    if (advancedHits > 0) {
       cracks.push({
         timestampSec: ts,
-        moment: sanitizeNoEmDash(clampString(`No trecho "${sample.text.trim()}", você segurou bem o ponto, mas ainda dá pra ficar mais concreto.`, 220)),
+        moment: sanitizeNoEmDash(clampString(`Excelente rigor em "${sample.text.trim()}". Não houve falha lógica clara; o próximo desafio é testar sua tese contra o contra-exemplo mais forte do outro lado.`, 230)),
+        counter: 'Na próxima rodada, experimente formular explicitamente qual evidência ou argumento faria você revisar sua própria conclusão.',
+      });
+    } else if (devil) {
+      cracks.push({
+        timestampSec: ts,
+        moment: sanitizeNoEmDash(clampString(`No trecho "${sample.text.trim()}", você segurou bem o ponto sem abrir brecha clara.`, 220)),
         counter: devilThread
-          ? `Para fechar melhor sobre "${topic}", conecte a capacidade de sentir dor com uma saída prática e realista no dia a dia.`
+          ? `Para fechar ainda mais forte sobre "${topic}", conecte a capacidade de sentir dor com uma saída prática e realista no dia a dia.`
           : 'Tente antecipar a próxima objeção do crítico com um exemplo curto de comparação que todo mundo entende.',
       });
     } else {
       cracks.push({
         timestampSec: ts,
-        moment: sanitizeNoEmDash(clampString(`No trecho "${sample.text.trim()}", faltou deixar mais claro qual critério separa o que é justo ou não.`, 220)),
+        moment: sanitizeNoEmDash(clampString(`No trecho "${sample.text.trim()}", você manteve boa firmeza; o próximo passo é deixar ainda mais claro qual critério separa o que é justo ou não.`, 220)),
         counter: 'Teste sua regra com uma pergunta simples: você aceitaria esse mesmo motivo se o afetado fosse um cachorro?',
       });
     }
@@ -2130,7 +2437,9 @@ export function buildLocalVerdict({ topic, userStance, geminiStance, transcript 
       : confusionTurns >= 2
         ? 'Rodada confusa, vale tentar de novo'
         : winner === 'USER'
-          ? 'Você argumentou melhor!'
+          ? advancedHits > 0
+            ? 'Vitória sua com alto nível lógico!'
+            : 'Vitória sua! Você argumentou melhor'
           : winner === 'GEMINI'
             ? 'A IA teve vantagem desta vez'
             : 'Empate equilibrado';
@@ -2151,16 +2460,26 @@ export function buildLocalVerdict({ topic, userStance, geminiStance, transcript 
       ? ` Passamos por ${themeLabels.join(', ')}.`
       : '';
 
+  const strengthsList = [];
+  if (advancedHits > 0) strengthsList.push('distinções conceituais avançadas');
+  if (evidenceHits > 0) strengthsList.push('exemplos concretos');
+  if (nuanceHits > 0) strengthsList.push('nuance e honestidade intelectual');
+  if (seenFallacies.size === 0 && substantiveTurns >= 2) strengthsList.push('raciocínio sem falácias');
+  const strengthsClause =
+    strengthsList.length > 0
+      ? `Destaques: ${strengthsList.join(', ')}.`
+      : '';
+
   const ruling =
     substantiveTurns === 0 && gibberishTurns > 0
       ? `Não foi possível avaliar um argumento claro sobre "${topic}" porque as mensagens enviadas ficaram sem sentido. Tente escrever ou ditar frases completas na próxima rodada.`
       : confusionTurns >= 2
         ? `Houve ${confusionTurns} momentos em que a conversa ficou confusa sobre "${topic}". Na próxima rodada, vale focar direto nas perguntas centrais do tema.`
         : winner === 'USER'
-          ? `Você fez ${substantiveTurns} falas diretas sobre "${topic}", trouxe ${evidenceHits > 0 ? 'exemplos concretos' : 'boa coerência'} e ${fallacySummary}.${themesClause} ${devil ? 'Defendeu bem os animais frente às objeções do crítico.' : 'Sustentou seu ponto com firmeza.'}`
+          ? `Você venceu a rodada sobre "${topic}" com ${substantiveTurns} falas diretas e ${fallacySummary}. ${strengthsClause}${themesClause} ${devil ? 'Defendeu os animais com firmeza diante do crítico.' : 'Sustentou seu lado com muita clareza e obrigou o outro lado a subir o nível.'}`
           : winner === 'GEMINI'
             ? `Nas ${substantiveTurns} falas sobre "${topic}", ${fallacySummary}, e faltou mais exemplo concreto para virar a rodada.${themesClause} Veja abaixo os trechos exatos para fortalecer na revanche.`
-            : `Os dois lados fizeram uma troca equilibrada em "${topic}": ${fallacySummary} e houve ${evidenceHits} ${evidenceHits === 1 ? 'fala com exemplo ou referência prática' : 'falas com exemplos ou referências práticas'}.${themesClause} Uma resposta mais direta no trecho final pode desempatar na próxima.`;
+            : `Os dois lados fizeram uma troca equilibrada em "${topic}": ${fallacySummary} e houve ${evidenceHits} ${evidenceHits === 1 ? 'fala com exemplo ou referência prática' : 'falas com exemplos ou referências práticas'}. ${strengthsClause}${themesClause} Uma resposta mais direta no trecho final pode desempatar na próxima.`;
 
   // Escolhe a fala mais substantiva (ignorando "não entendi nada" e texto sem sentido).
   const candidateUsers = userRows.filter((r) => !detectMetaConfusion(r.text) && !detectGibberish(r.text));
@@ -2211,17 +2530,19 @@ export function buildLocalVerdict({ topic, userStance, geminiStance, transcript 
         note:
           seenFallacies.size > 0
             ? `Foram encontrados ${seenFallacies.size} pontos de atenção citados abaixo.`
-            : logicHits > 0
-              ? 'Suas falas mantiveram boa coerência sem falácias detectadas.'
-              : 'Sem falácias claras, mas dá pra deixar o raciocínio mais explícito.',
+            : advancedHits > 0
+              ? `Excelente rigor: ${advancedHits} fala(s) com distinções conceituais avançadas e zero falácias.`
+              : logicHits > 0
+                ? 'Suas falas mantiveram boa coerência sem falácias detectadas.'
+                : 'Sem falácias claras, mas dá pra deixar o raciocínio mais explícito.',
       },
       {
         dimension: 'Evidência',
         userScore: uE,
         geminiScore: gE,
         note:
-          evidenceHits > 0
-            ? `Você trouxe ${evidenceHits} ponto(s) concreto(s) ou exemplo(s).`
+          evidenceHits > 0 || debatedFamilies.size >= 2
+            ? `Trouxe ${evidenceHits} ponto(s) concreto(s) e explorou ${debatedFamilies.size} frente(s) do debate.`
             : 'Acrescente um exemplo prático ou dado simples para ganhar força.',
       },
       {
@@ -2231,7 +2552,9 @@ export function buildLocalVerdict({ topic, userStance, geminiStance, transcript 
         note:
           confusionTurns > 0
             ? 'Parte da conversa se perdeu; manter o foco no tema ajuda a convencer.'
-            : 'Clareza e objetividade nas respostas durante a rodada.',
+            : nuanceHits > 0
+              ? 'Equilíbrio, clareza e nuance convenceram sem recorrer a exageros.'
+              : 'Clareza e objetividade nas respostas durante a rodada.',
       },
       {
         dimension: 'Firmeza',

@@ -568,8 +568,15 @@ export function PostStage({
             </div>
           </section>
 
-          <section className="post-section is-cracks" aria-label="Onde seu argumento abriu brecha">
-            <h2 className="section-h2">Onde seu argumento abriu brecha</h2>
+          <section
+            className="post-section is-cracks"
+            aria-label={verdict.winner === 'USER' ? 'Pontos para aprofundar ainda mais' : 'Onde seu argumento abriu brecha'}
+          >
+            <h2 className="section-h2">
+              {verdict.winner === 'USER'
+                ? 'Pontos para aprofundar ainda mais'
+                : 'Onde seu argumento abriu brecha'}
+            </h2>
             {verdict.cracks.length > 0 ? (
               <div className="cracks-list">
                 {verdict.cracks.map((crack, index) => (
@@ -577,7 +584,10 @@ export function PostStage({
                     <span className="crack-time tabular">{formatClock(crack.timestampSec)}</span>
                     <div className="crack-body">
                       <p className="crack-moment">{crack.moment}</p>
-                      <p className="crack-counter">Resposta sugerida: {crack.counter}</p>
+                      <p className="crack-counter">
+                        {verdict.winner === 'USER' ? 'Próximo nível: ' : 'Resposta sugerida: '}
+                        {crack.counter}
+                      </p>
                     </div>
                   </div>
                 ))}

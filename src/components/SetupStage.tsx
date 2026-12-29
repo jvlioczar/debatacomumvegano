@@ -110,7 +110,7 @@ export function SetupStage({
             </span>
           </div>
           <div className="setup-sources-meta tabular">
-            301 argumentos · 34 falácias · 71 vieses
+            301 argumentos · 29 objeções políticas · 756 verbetes
           </div>
         </div>
 
