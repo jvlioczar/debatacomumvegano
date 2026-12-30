@@ -35,6 +35,7 @@ import {
   detectUserTone,
   ensureSingleEndingQuestion,
   findTranscriptCallbacks,
+  isBrazilianLaugh,
   stripTrailingCurrentUser,
 } from './megabrain.js';
 import {
@@ -45,6 +46,7 @@ import {
   SOCRATIC_TESTS,
 } from './socratic.js';
 import { detectRhetoricalGuard } from './rhetoricGuards.js';
+import { detectSensitiveTopic } from './sensitiveSupport.js';
 import { matchVariacoes } from './variacoesMatcher.js';
 import { buildEmptyTranscriptVerdict, clampString, sanitizeNoEmDash } from './verdict.js';
 
@@ -1689,7 +1691,31 @@ export function retrieveForTurn({
     familyLabels: FAMILY_LABELS,
     matchFamiliesFn: (txt) => findMatchingDialogueNodes(txt).map((n) => n.family).filter(Boolean),
   });
-  const isGibberish = detectGibberish(userMessage);
+  const sensitiveHit = detectSensitiveTopic(userMessage);
+  if (sensitiveHit) {
+    return {
+      matchedArgs: [],
+      bestEntry: null,
+      matchedFallacies: [],
+      matchedBiases: [],
+      matchedEpi: [],
+      detectedFallacy: null,
+      sensitiveSupport: {
+        kind: sensitiveHit.kind,
+        label: sensitiveHit.label,
+        reply: sanitizeNoEmDash(sensitiveHit.reply),
+      },
+      compactContext: `${sensitiveHit.note}\nResponda apenas com acolhimento humano, sem debater nem julgar, recomendando ajuda profissional e os canais gratuitos no Brasil.`,
+      memorySummary: memory.promptSummary,
+      fallbackReply: sanitizeNoEmDash(sensitiveHit.reply),
+      usedKeys: Array.from(usedSet),
+      isDevilAdvocate: devil,
+    };
+  }
+  const earlyLaugh = isBrazilianLaugh(userMessage);
+  const earlyGuard = earlyLaugh ? null : detectRhetoricalGuard(userMessage, { isDevilAdvocate: devil });
+  const earlyIntent = earlyLaugh || earlyGuard ? null : findMatchingIntentNode(userMessage);
+  const isGibberish = !earlyLaugh && !earlyGuard && !earlyIntent && detectGibberish(userMessage);
   if (isGibberish) {
     const priorAiTextsNorm = priorTranscript
       .filter((t) => t.speaker === 'GEMINI')
@@ -1880,6 +1906,12 @@ export function retrieveForTurn({
     fallbackReply =
       pickUnusedVariant(guardHit.replies, priorAiTextsNorm, followUpSeed) ||
       guardHit.replies[0];
+  } else if (earlyLaugh) {
+    const laughNode = CONVERSATION_INTENT_NODES.find((n) => n.id === 'INT_SHORT_LAUGH');
+    const laughPool = (devil ? laughNode?.critic : laughNode?.vegan) || [
+      'Haha, bom humor deixa qualquer debate mais leve! Saindo um pouquinho da risada: qual é o ponto mais sério que você vê sobre esse tema?',
+    ];
+    fallbackReply = pickUnusedVariant(laughPool, priorAiTextsNorm, followUpSeed) || laughPool[0];
   } else if (isMemoryRecall) {
     fallbackReply = buildMemoryRecallReply(memory, { topic, isDevilAdvocate: devil });
   } else if (stanceShiftHit && !wasTextAlreadySaid(stanceShiftHit.reply, priorAiTextsNorm) && remainingSec > 18) {
@@ -1906,7 +1938,7 @@ export function retrieveForTurn({
   } else if (
     remainingSec <= 18 &&
     !isMetaConfusion &&
-    (!matchedIntent || matchedIntent.id !== 'INT_WRAP_UP')
+    (!matchedIntent || !['INT_WRAP_UP', 'INT_BYE', 'INT_WAIT_PAUSE', 'INT_THANKS'].includes(matchedIntent.id))
   ) {
     fallbackReply = buildClosingSummary({
       transcript: [...priorTranscript, { speaker: 'YOU', text: userMessage, timestampSec: 105 - remainingSec }],
@@ -1944,12 +1976,8 @@ export function retrieveForTurn({
       matchedIntent.id === 'INT_WHO_WON' ||
       matchedIntent.id === 'INT_REPEAT_QUESTION' ||
       matchedIntent.id === 'INT_SWITCH_TOPIC' ||
-      (matchedDialogueNodes.length === 0 &&
-        (matchedIntent.id === 'INT_CONCEDE' ||
-          matchedIntent.id === 'INT_HOW_TO_START' ||
-          matchedIntent.id === 'INT_SOURCES' ||
-          matchedIntent.id === 'INT_EXAMPLE_REQUEST' ||
-          matchedIntent.id === 'INT_COMPROMISE')))
+      matchedIntent.id === 'INT_CHALLENGE_BOT' ||
+      (matchedDialogueNodes.length === 0 && matchedIntent.id.startsWith('INT_')))
   ) {
     if (matchedIntent.id === 'INT_REPEAT_QUESTION') {
       const lastQ = extractLastAiQuestion(transcript);
@@ -2393,7 +2421,15 @@ export function buildLocalVerdict({ topic, userStance, geminiStance, transcript 
         intentHit.id === 'INT_ABOUT_AI' ||
         intentHit.id === 'INT_WHO_WON' ||
         intentHit.id === 'INT_REPEAT_QUESTION' ||
-        intentHit.id === 'INT_SWITCH_TOPIC');
+        intentHit.id === 'INT_SWITCH_TOPIC' ||
+        intentHit.id === 'INT_LETS_GO' ||
+        intentHit.id === 'INT_SHORT_ACK' ||
+        intentHit.id === 'INT_SHORT_LAUGH' ||
+        intentHit.id === 'INT_BYE' ||
+        intentHit.id === 'INT_THANKS' ||
+        intentHit.id === 'INT_WAIT_PAUSE' ||
+        intentHit.id === 'INT_TEST_BOT' ||
+        intentHit.id === 'INT_HOW_ARE_YOU');
     if (isSocialOnlyIntent) {
       turnReviews.push({
         timestampSec: ts,
@@ -2428,6 +2464,20 @@ export function buildLocalVerdict({ topic, userStance, geminiStance, transcript 
             intentHit.id === 'INT_EXAMPLE_REQUEST' ||
             intentHit.id === 'INT_COMPROMISE'),
       );
+
+    const sensitiveHit = detectSensitiveTopic(cleanText);
+    if (sensitiveHit) {
+      turnReviews.push({
+        timestampSec: ts,
+        userText: sanitizeNoEmDash(clampString(cleanText, 300)),
+        aiReply,
+        category: 'neutra',
+        tags: [sensitiveHit.label],
+        note: sensitiveHit.note,
+        sourceRef: null,
+      });
+      continue;
+    }
 
     const guardHit = detectRhetoricalGuard(cleanText, { isDevilAdvocate: devil });
     const hit = detectFallacy(cleanText, { isUserDefendingVegan: devil });

@@ -27,6 +27,7 @@ export interface TurnRetrievalResult {
   matchedBiases: string[];
   matchedEpi: string[];
   detectedFallacy: DetectedFallacy | null;
+  sensitiveSupport?: { kind: string; label: string; reply: string } | null;
   compactContext: string;
   memorySummary?: string;
   fallbackReply: string;

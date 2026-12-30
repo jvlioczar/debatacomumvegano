@@ -73,6 +73,257 @@ export const EXTRA_CONVERSATION_INTENTS = [
     ],
     next: ['E10', 'J1', 'G1'],
   },
+  {
+    id: 'INT_LETS_GO',
+    intent: true,
+    match: /^(?:vamos|vamo|vm|vambora|simbora|partiu|bora|bora la|bora nessa|bora continuar|manda|manda ver|manda bala|pode mandar|pode falar|pode ir|pode vir|pode continuar|vai|vai la|segue|continua|prossiga|continua ai|fala ai|desembucha|quero ver|mostra|to pronto|estou pronto|to pronta|estou pronta|pronto|pronta|comeca|comeca ai|solta|joga|cai dentro|comecamos|vamos nessa|vamos la|vamo nessa|vamo la)(?:\s+(?:la|nessa|entao|logo|de vez|ai|ver|continuar|falar|conversar|debater|nessa entao|nessa ai|cara|mano|amigo|amiga|robo|bot|ia|vegano))*[!.?\s]*$/i,
+    vegan: [
+      'Bora nessa! Pra gente começar bem, o que mais pesa na sua visão hoje: o que acontece com os animais, o preço, a saúde, a tradição ou o meio ambiente?',
+      'Vamos lá, sem pressa e numa boa! Me diz qual é o seu ponto principal ou dúvida mais sincera sobre comer carne e derivados?',
+      'Fechado, estou pronto! Manda seu melhor argumento, sua maior dúvida ou até uma piada sobre o assunto que eu respondo com calma.',
+    ],
+    critic: [
+      'Bora lá! Eu fico no papel de quem questiona seu lado com dúvidas reais do dia a dia. Qual é o seu argumento mais forte pra começar?',
+      'Vamos nessa! Pode mandar a sua ideia principal que eu trago as objeções mais comuns de quem pensa diferente.',
+    ],
+    next: ['E1', 'D1', 'G1', 'J1'],
+  },
+  {
+    id: 'INT_SHORT_ACK',
+    intent: true,
+    match: /^(?:ok+|okay|okei|oki|k|kk|blz|beleza|suave|tranquilo|tranquila|de boa|deboas|tranqs|fechou|firmeza|tamo junto|tmj|pdp|pode cre|pdcre|ta bom|tabom|ta|certo|certinho|entendi|entendido|tendi|saquei|capiche|ah sim|ahh+|oh+|show|show de bola|top|massa|legal|dahora|daora|maneiro|boa|perfeito|maravilha|combinado|sussa|joia|bacana|fino|otimo|otima|isso|isso ai|e isso|pois e|pois nao|ne|hm|humm|uhum|aham|sim sim|ta certo|ta tranquilo|ta suave|ta de boa|suave entao|de boa entao)(?:\s+(?:entao|mano|cara|amigo|amiga|ai|mesmo|ne|blz|valeu|vlw))*[!.?\s]*$/i,
+    vegan: [
+      'Beleza! Se quiser puxar outro ângulo, vale ir pro que mais te pega na vida real: sabor, preço, saúde, família ou o lado dos animais. Qual desses você quer testar agora?',
+      'Tranquilo! Estou aqui no seu ritmo. Tem algum ponto específico que você quer questionar ou alguma dúvida prática que ficou em aberto?',
+      'Show! Como a gente tá seguindo numa boa, me conta: qual seria o maior obstáculo ou discordância que você ainda vê nessa conversa?',
+    ],
+    critic: [
+      'Beleza! Se quiser continuar treinando, manda outro argumento do seu lado que eu tento achar o ponto mais difícil de defender.',
+      'Tranquilo! Qual outra objeção do dia a dia você quer testar comigo agora?',
+    ],
+    next: ['E1', 'J1', 'J6', 'D1'],
+  },
+  {
+    id: 'INT_SHORT_LAUGH',
+    intent: true,
+    match: /^(?:k{2,}|(?:ha){2,}h?|(?:he){2,}h?|(?:hi){2,}h?|(?:ho){2,}h?|(?:hu){2,}h?|(?:ka){2,}k?|(?:ke){2,}k?|(?:ki){2,}k?|(?:ko){2,}k?|(?:rs){2,}r?|(?:ks){2,}k?|(?:sk){2,}s?|(?:ja){2,}j?|huashua\w*|hsuahsu\w*|hsauhs\w*|uahsuah\w*|uhasuh\w*|ashuash\w*|suahsu\w*|shauhs\w*|sauhsu\w*|shuash\w*|kaospk\w*|kapsok\w*|kaposk\w*|akspoa\w*|aksoka\w*|pkaspo\w*|psokap\w*|oskapo\w*|kpoask\w*|lol+|lmao+|rofl+|morri|morri rindo|to rindo|estou rindo|que engracado|engracado|hilario|piada|zoeira|zoei|brincadeira|brincando|so brincando|tava brincando|era zoeira|to zoando|zoando|zoacao|humor|meme|ri alto|ri demais|rindo muito)(?:\s+(?:boa|essa|verdade|real|mano|cara|vey|vei|nossa|eita|demais|po))*[!.?\s]*$/i,
+    vegan: [
+      'Haha, bom humor deixa qualquer debate mais leve! Saindo um pouquinho da risada: o que mais te faz concordar ou discordar nessa conversa?',
+      'Adoro quando dá pra dar risada sem virar briga! Agora me diz numa boa: qual é o ponto mais sério que você vê sobre esse tema?',
+    ],
+    critic: [
+      'Haha, rir faz bem mesmo! Voltando pro debate de leve: qual é o argumento que você acha mais convincente pro seu lado?',
+    ],
+    next: ['E1', 'J6', 'D1'],
+  },
+  {
+    id: 'INT_SHORT_YES',
+    intent: true,
+    match: /^(?:sim+|s|ss+|claro|com certeza|com certesa|concerteza|logico|obvio|positivo|exatamente|exato|absolutamente|sem duvida|demais|bastante|total|totalmente|aceito|topo|quero|quero sim|acho que sim|creio que sim|eh sim|e sim|vdd|verdade|yep|yes|si)(?:\s+(?:mesmo|cara|mano|claro|sim|demais|com certeza|exatamente|po|ue))*[!.?\s]*$/i,
+    vegan: [
+      'Boa! Já que você disse sim nisso, dá pra ir um passo além: o que ainda te segura na prática quando a gente pensa nas escolhas do dia a dia?',
+      'Legal ter essa clareza! E pensando com sinceridade: se fosse fácil e gostoso no dia a dia, você toparia testar uma mudança pequena?',
+    ],
+    critic: [
+      'Boa, entendi sua resposta! E na prática real de quem não concorda contigo, qual dúvida você acha que ainda sobra nesse ponto?',
+    ],
+    next: ['E10', 'J1', 'J6'],
+  },
+  {
+    id: 'INT_SHORT_NO',
+    intent: true,
+    match: /^(?:nao+|n|nn+|jamais|nunca|de jeito nenhum|nem a pau|nem morto|nem morta|nem ferrando|negativo|impossivel|nada disso|que nada|capaz|imagina|acho que nao|creio que nao|duvido|nao quero|quero nao|nao mesmo|nem pensar|esquece|deixa pra la|sem chance|nop|nope|no)(?:\s+(?:mesmo|cara|mano|nunca|jamais|obrigado|obrigada|nao|nem|po))*[!.?\s]*$/i,
+    vegan: [
+      'Tranquilo, respeito seu "não" e não vou te forçar em nada! Só por curiosidade sincera: o que pesa mais pra você dizer não agora, é o hábito, o gosto, o preço ou você não vê problema ético nisso?',
+      'Beleza, você tem total direito de discordar! Se quiser me mostrar o seu lado: qual motivo principal te faz responder não?',
+    ],
+    critic: [
+      'Entendi, direto ao ponto! E como você explica esse "não" pra alguém que traz um argumento diferente do seu?',
+    ],
+    next: ['E1', 'J6', 'D1', 'A1'],
+  },
+  {
+    id: 'INT_BYE',
+    intent: true,
+    match: /^(?:tchau+|xau+|flw+|falou+|valeu flw|ate mais|ate logo|ate depois|ate amanha|ate a proxima|adeus|abraco|abracos|beijo|beijos|bjs|fui|vazei|vou sair|to saindo|estou saindo|indo embora|preciso ir|to indo|tenho que ir|tenho q ir|encerrar|quero encerrar|pode encerrar|vou parar|parei|fim|acabou|tchau\s+(?:amigo|amiga|robo|bot|ia|vegano|obrigado|obrigada|valeu|flw))[!.?\s]*$/i,
+    vegan: [
+      'Valeu pela conversa! Foi ótimo trocar ideia com você. Se quiser continuar ou testar outro tema depois, é só voltar. Até a próxima!',
+      'Até mais! Obrigado pelo tempo e pela conversa tranquila. Quando quiser debater de novo, estarei por aqui.',
+    ],
+    critic: [
+      'Valeu pela troca! Boa continuação pra você, e quando quiser treinar mais argumentos é só voltar. Até mais!',
+    ],
+    next: ['E10', 'J1'],
+  },
+  {
+    id: 'INT_THANKS',
+    intent: true,
+    match: /^(?:obrigado|obrigada|obg|obgd|valeu+|vlw+|valeu mesmo|valeu demais|muito obrigado|muito obrigada|agradeco|brigadao|brigada|gratidao|tmj obrigado|show obrigado|bom debate|gostei da conversa|foi bom conversar|foi otimo|valeu pela conversa|obrigado pela conversa)(?:\s+(?:mesmo|demais|cara|mano|amigo|amiga|ai|ia|bot|robo|tmj|flw|tchau))*[!.?\s]*$/i,
+    vegan: [
+      'Eu que agradeço! Conversar com respeito e abertura já vale muito. Quer continuar mais um pouquinho ou já fechamos por aqui?',
+      'De nada! É sempre bom trocar ideia numa boa. Se ainda tiver alguma curiosidade ou ponto pra testar, pode mandar!',
+    ],
+    critic: [
+      'Valeu demais! Foi ótimo testar os dois lados com você. Quer mandar mais um argumento ou encerrar numa boa?',
+    ],
+    next: ['E1', 'J1'],
+  },
+  {
+    id: 'INT_WAIT_PAUSE',
+    intent: true,
+    match: /^(?:espera+|espera ai|pera+|perai|calma+|calma ai|segura|segura ai|um segundo|1 segundo|um minuto|um minutinho|devagar|vai com calma|pausa|pausar|para|para ai|respira|menos pressa|hold on|wait|ja volto|volto ja|so um minuto|so um segundo)[!.?\s]*$/i,
+    vegan: [
+      'Sem pressa nenhuma, estou aqui! Respira e me chama quando quiser continuar, ou pode mudar de tema se preferir.',
+      'Calma total, eu espero no seu tempo. Quando estiver pronto, me manda o que você quer conversar!',
+    ],
+    critic: [
+      'Sem pressa, fica tranquilo! Quando quiser voltar ao ponto ou mandar outro ângulo, é só falar.',
+    ],
+    next: ['E1', 'J1'],
+  },
+  {
+    id: 'INT_CONFUSED_SHORT',
+    intent: true,
+    match: /^(?:que|o que|oq|como|como assim|hein|ham|han|ahn|ue+|oxi|oxe|uai|nao entendi|tendi nada|entendi nada|como e|pode explicar|explica melhor|explica|traduz|fala mais simples|mais simples|ta confuso|fiquei confuso|fiquei confusa|buguei|to perdido|to perdida|estou perdido|me perdi|boiei|oi\?+|q\?+|\?+)[!.?\s]*$/i,
+    vegan: [
+      'Deixa eu simplificar bem: meu ponto é só perguntar se vale evitar dor e morte de animais quando hoje já temos comida fácil, barata e gostosa sem isso. O que você acha dessa ideia direta?',
+      'Foi mal se enrolei! Falando em uma frase simples: se a gente consegue comer bem sem machucar bichos que sentem dor, por que continuar? Qual sua visão sincera?',
+    ],
+    critic: [
+      'Deixa eu deixar mais simples: minha dúvida prática é como fazer essa mudança funcionar no dia a dia real sem pesar no bolso nem na rotina. Como você vê isso?',
+    ],
+    next: ['E1', 'A1', 'J1'],
+  },
+  {
+    id: 'INT_DISBELIEF_SURPRISE',
+    intent: true,
+    match: /^(?:xi+|x+i+|ih+|ah+|oh+|uh+|eh+|ui+|ai+|ops|opa|epa|puxa|cruzes|serio+|jura|serio mesmo|mentira|e serio|caramba|eita+|vish+|vixi+|vixe+|aff+|afe+|mds|meu deus|jesus|credo|nossa+|nossa senhora|sinistro|pesado|forte|bizarro|bizarra|estranho|estranha|esquisito|esquisita|esquisitao|macabro|cringe|paia|mico|vergonha alheia|fiasco|zuado|zoado|brisa|lombra|que brisa|que viagem|duvidoso|suspeito|sus|red flag|meia boca|meh|blase|uau+|wow+|slk|seloko|ce e loko|ta falando serio|fala serio|imagina so|olha so|ai e osso|ai complica|tenso|complicado|dificil|puxado|caraca|putz|que loucura|loucura|nao creio|inacreditavel|ta doido|nada a ver|nada ver|doidice|maluquice)(?:\s+(?:mesmo|cara|mano|vei|vey|nossa|isso|ai|hein|po|demais|nao))*[!.?\s]*$/i,
+    vegan: [
+      'Pois é, quando a gente para pra olhar com calma acaba surpreendendo mesmo! Qual parte dessa conversa mais te deixou pensando ou em dúvida?',
+      'É pesado ou difícil de acreditar na primeira vez, eu entendo. Se algum ponto te pareceu exagerado ou estranho, me diz exatamente qual parte que a gente olha com calma?',
+    ],
+    critic: [
+      'Pois é, esse tema sempre gera reação forte! E olhando pro outro lado: o que você acha que ainda falta explicar melhor?',
+    ],
+    next: ['E1', 'A1', 'B1'],
+  },
+  {
+    id: 'INT_BORED_TIRED',
+    intent: true,
+    match: /^(?:tedio|que tedio|entediado|entediada|sono|com sono|to com sono|to cansado|estou cansado|to cansada|estou cansada|cansado|cansada|cansativo|cansativa|preguica|que preguica|desanimado|desanimada|triste|to triste|to mal|estou mal|dia dificil|dia puxado|cabeca cheia|estressado|estressada|sem energia|mood ruim|ai que preguica|muito texto|textao|preguica de ler)[!.?\s]*$/i,
+    vegan: [
+      'Poxa, dia cansado ou cabeça cheia não combina com debate pesado mesmo! Vou ser bem curtinho e leve: quer parar por hoje, dar só uma pausada ou falar de algo bem simples sobre comida?',
+      'Entendo demais, às vezes a gente só tá sem bateria mesmo! Se quiser encerrar por aqui numa boa ou trocar pra uma pergunta rapidinha de uma linha, você que manda.',
+    ],
+    critic: [
+      'Tranquilo, sem textão nem pressão quando bate cansaço! Quer deixar bem curtinho, mudar o foco ou pausar por aqui?',
+    ],
+    next: ['J1', 'E1'],
+  },
+  {
+    id: 'INT_HUNGRY',
+    intent: true,
+    match: /^(?:to com fome|estou com fome|fome|que fome|bater um rango|vou almocar|vou jantar|hora do almoco|hora do lanche|hora da janta|to comendo|estou comendo|deu vontade de comer|to tomando cafe|comendo agora|vou comer)(?:\s+(?:agora|ja|aqui|muito|muita|demais|um lanche|um pao|uma comida|algo))*[!.?\s]*$/i,
+    vegan: [
+      'Aí sim, bom apetite! Se quiser, manda depois o que você comeu que a gente conversa sem atrapalhar a refeição. Qual é o seu prato favorito quando bate aquela fome?',
+      'Ninguém debate bem de estômago vazio, haha! Vai lá comer tranquilo e, se quiser continuar, me conta qual comida simples nunca falta na sua casa.',
+    ],
+    critic: [
+      'Bom apetite! Comer com calma vem primeiro. Quando quiser voltar, me diz qual é a refeição mais difícil de trocar na sua rotina!',
+    ],
+    next: ['J1', 'J6', 'MBX_O_QUE_COMER_PRATICO'],
+  },
+  {
+    id: 'INT_CHALLENGE_BOT',
+    intent: true,
+    match: /^(?:duvido voce|duvido|quero ver voce|me convence|me convenca|tenta me convencer|bora apostar|aposto que|voce nao consegue|vc nao consegue|so isso|so isso mesmo|fraco|argumento fraco|pode melhorar|traz mais|manda outro|manda um melhor|me refuta|refuta essa|quero ver refutar|prova|prova ai|me prova|se vira|quero ver)(?:\s+(?:entao|agora|ai|mesmo|isso|se|consegue|ne|cara|mano|po))*[!.?\s]*$/i,
+    vegan: [
+      'Aceito o desafio numa boa! O argumento mais direto que eu tenho é simples: a maioria já protege um cachorro de dor mesmo sem ele falar. Por que um porco ou uma vaca, que sentem medo e dor igual, ficariam fora desse cuidado quando dá pra comer bem sem matá-los?',
+      'Bora testar isso de frente! Em vez de frases bonitas, tenta responder uma pergunta prática: se você tivesse dois pratos iguais no gosto, no preço e na proteína, um com sofrimento e outro sem, qual você escolheria?',
+    ],
+    critic: [
+      'Bora encarar o desafio! A pergunta mais difícil pro outro lado continua prática: como convencer milhões de pessoas comuns a largarem cultura, bolso apertado e rotina corrida de um dia pro outro?',
+    ],
+    next: ['A8', 'A1', 'E1', 'J1'],
+  },
+  {
+    id: 'INT_TEST_BOT',
+    intent: true,
+    match: /^(?:teste+|testando+|alo+|som|oi teste|123+|ta ai|ta funcionando|funcionando|voce esta ai|vc ta ai|alguem ai|tem alguem ai|responde|responde ai|acorda|oi robo|oi bot|ei+|psiu+|oo+i+|ping|hello|hi|hey)(?:\s+(?:ai|robo|bot|ia|123|teste|alguem|ei|o|ta))*[!.?\s]*$/i,
+    vegan: [
+      'Estou aqui sim, funcionando direitinho! Pode mandar qualquer argumento, dúvida ou provocação sobre ética animal que a gente troca ideia numa boa.',
+      'Alô, tudo ligado por aqui! Qual assunto ou argumento você quer colocar na mesa pra testar comigo?',
+    ],
+    critic: [
+      'Estou por aqui e pronto pro debate! Manda seu argumento que eu respondo com as dúvidas mais comuns do outro lado.',
+    ],
+    next: ['E1', 'D1', 'G1'],
+  },
+  {
+    id: 'INT_COMPLIMENT',
+    intent: true,
+    match: /^(?:parabens|muito bom|mandou bem|arrasa|arrasou|brabo|braba|genial|inteligente|bom argumento|otimo argumento|excelente|sensacional|incrivel|gostei de voce|curti|amei|adorei|voce e legal|vc e legal|educado|respeitoso|conversa boa|debate bom|melhor ia|curti demais|gostei|foda demais|mandou muito|top demais|que aula|aula)(?:\s+(?:demais|mesmo|cara|mano|ia|bot|robo|parabens|valeu))*[!.?\s]*$/i,
+    vegan: [
+      'Que legal ler isso, obrigado! Você também está deixando a conversa super respeitosa. Quer puxar outro tema ou aprofundar algum ponto específico?',
+      'Fico feliz demais que esteja curtindo! Um debate leve e honesto rende muito mais. Qual próximo ponto você quer explorar?',
+    ],
+    critic: [
+      'Obrigado! É muito bom quando a conversa rola nesse nível de respeito. Quer testar outro argumento agora?',
+    ],
+    next: ['E1', 'E10', 'J1'],
+  },
+  {
+    id: 'INT_ASK_CONTINUE',
+    intent: true,
+    match: /^(?:e agora|e ai|e dai|qual o proximo|proximo ponto|proximo|outro argumento|mais algum|tem mais|mais nada|nada mais|segue o jogo|vamos pro proximo|pode continuar|continua falando|o que mais|mais alguma coisa|que mais)(?:\s+(?:ai|entao|cara|mano|po|agora))*[!.?\s]*$/i,
+    vegan: [
+      'Bora pro próximo ângulo! Podemos falar de: 1) proteína e saúde, 2) preço no mercado, 3) meio ambiente e desmatamento, ou 4) por que protegemos cachorro e comemos porco. Qual te interessa mais agora?',
+      'Tem muito pano pra manga ainda! Se quiser escolher o próximo foco: saúde, bolso, clima, cultura ou coerência entre pets e animais de fazenda. Qual vai ser?',
+    ],
+    critic: [
+      'Bora pro próximo! Escolhe um desafio pra gente testar: saúde, preço, impacto ambiental, cultura ou rotina corrida. Qual você quer defender agora?',
+    ],
+    next: ['G1', 'H1', 'J1', 'A8'],
+  },
+  {
+    id: 'INT_HOW_ARE_YOU',
+    intent: true,
+    match: /^(?:tudo bem|td bem|tudo bom|como vai|como voce esta|como vc ta|como ta|suave ai|tranquilo ai|tudo certo|tudo joia|beleza por ai|td certo|td bom|e vc|e voce)(?:\s+(?:com voce|ai|por ai|amigo|amiga|mano|cara|robo|bot|ia))*[!.?\s]*$/i,
+    vegan: [
+      'Tudo ótimo por aqui, obrigado por perguntar! E com você, tudo tranquilo? Quando quiser começar, me conta o que você pensa sobre esse tema.',
+      'Tudo certo por aqui! Bora trocar uma ideia numa boa: qual é o seu ponto principal hoje?',
+    ],
+    critic: [
+      'Tudo ótimo por aqui! Pronto pra ouvir seu argumento e testar os pontos mais difíceis numa boa. Como você quer começar?',
+    ],
+    next: ['E1', 'D1', 'G1'],
+  },
+  {
+    id: 'INT_BR_REACTIONS',
+    intent: true,
+    match: /^(?:vish maria|mano+|irmao|parca|parsa|vei|veio|velho|moco|moca|cara|meu rei|minha filha|campeao|chefe|patrao|guerreiro|meu consagrado|amigao|amigo|amiga|querido|querida|fofo|fofa|calabreso|cumpade|compadre|xara|tio|tia|bro|pelo amor|nunca nem vi|to de olho|respeita|toma|tomale|pega essa|segura essa|e mole|ai e foda|ta de sacanagem|ta de brincadeira|ta tirando|meu irmao|oh louco|oloco|oloko|eita preula|vixe maria|ave maria|misericordia|socorro|socorr|ajuda)(?:\s+(?:nao|ne|ai|cara|mano|vei|po|serio|mesmo|de deus|nossa))*[!.?\s]*$/i,
+    vegan: [
+      'Haha, gostei da espontaneidade! Tô aqui de boa pra conversar sem frescura: me diz aí qual é a sua real opinião sobre esse assunto?',
+      'Peguei a energia brasileira aí, haha! Agora manda na lata, sem discurso pronto: o que mais pesa pro seu lado nessa conversa?',
+    ],
+    critic: [
+      'Haha, adorei o tom! Mandando direto ao ponto: qual argumento você acha que segura melhor a conversa do seu lado?',
+    ],
+    next: ['E1', 'D1', 'J6'],
+  },
+  {
+    id: 'INT_POTTY_HUMOR',
+    intent: true,
+    match: /^(?:(?:coco|cocos)|(?:xixi|mijo|mijar|mijei|peido|peidos|peidar|peidei|peidinho|pum|pumzinho|arroto|arrotar|arrotei|fedido|fedida|fedorento|fedorenta|fedor|catinga|cece|chule|bafo|bafao|bunda|popo|bumbum|ranho|catarro|meleca|cuspe|cuspir|vomito|vomitar|gorfar|diarreia|caganeira|privada|caca|bostinha|eca|argh|blegh|nojo|nojento|nojenta|fedendo|ta fedendo|que nojo|que cheiro|cheiro ruim|fui no banheiro|banheiro|soltei um pum|soltei um peido))(?:\s+(?:e|de|no|na|do|da|muito|demais|fedido|xixi|coco|peido|arroto|mijo|pum|bunda|seca|seco|mole|ruim|nojento|haha+|kkk+))*[!.?\s]*$|\b(?:xixi|peido|peidei|arroto|arrotei|fedorento|fedorenta|caganeira|diarreia|gorfar|catarro|meleca|ranho|mijar|mijei)\b/i,
+    vegan: [
+      'Haha, humor de quinta série desbloqueado! Deixando o banheiro de lado por um segundo: tem algum argumento ou dúvida real sobre esse tema que você quer testar comigo?',
+      'Opa, acho que fugimos bem do prato agora, haha! Voltando pro papo numa boa: qual é a sua visão sincera sobre comer carne e derivados?',
+    ],
+    critic: [
+      'Haha, saímos total da pauta agora! Quando quiser voltar pro debate, manda um argumento real que eu testo com você.',
+    ],
+    next: ['E1', 'J6', 'D1'],
+  },
 ];
 
 export const DEEP_DIALOGUE_NODES = [
@@ -414,12 +665,13 @@ export const DEEP_DIALOGUE_NODES = [
   {
     id: 'L20',
     family: 'L',
-    match: /\b(aborto|a favor do aborto|contradi|pro vida|feto)\b/i,
+    match: /\b(aborto|abortista|abortistas|aborteiro|aborteira|aborteiros|abortar|a favor do aborto|contra o aborto|antiaborto|anti aborto|defende aborto|defendem aborto|pro vida|pro escolha|feto|mata feto|matar feto|contradicao.*aborto|aborto.*contradicao)\b/i,
     vegan: [
-      'Esse é um debate bem diferente e cheio de questões próprias sobre corpo e autonomia. Não existe uma opinião única entre veganos sobre isso; o que une a conversa aqui é simplesmente evitar dor evitável aos animais no nosso dia a dia.',
+      'O aborto é um tema sensível, complexo e totalmente separado do veganismo, e não existe uma única opinião entre veganos sobre ele. Usar rótulos como "abortista" ou misturar os dois debates só desvia da conversa e não responde ao ponto central. Voltando ao nosso tema: o que mais pesa na sua visão sobre evitar sofrimento aos animais?',
+      'Esse é um debate muito delicado sobre corpo, vida e lei, com visões diferentes inclusive entre pessoas veganas. Prefiro não entrar nesse rótulo nem misturar os dois assuntos aqui. Quer voltar pro foco do nosso debate sobre animais e alimentação?',
     ],
     critic: [
-      'Prefiro mesmo manter o foco no assunto dos animais pra gente não abrir dez debates diferentes ao mesmo tempo.',
+      'O aborto é um tema bem sensível e separado do que estamos debatendo aqui, e rotular as pessoas não ajuda a conversa a avançar. Prefiro manter o foco nos animais e na alimentação pra gente conversar com respeito.',
     ],
     next: ['E1', 'INT_SWITCH_TOPIC', 'A1'],
   },

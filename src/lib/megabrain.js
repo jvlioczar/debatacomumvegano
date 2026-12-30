@@ -20,6 +20,50 @@ function normMB(text) {
     .trim();
 }
 
+// Detecta risadas brasileiras clássicas e "keyboard smash" (huashuas, hsuahsaus,
+// kakaka, ksksks, kaospka, akspoak, hehehe, uahsuah, etc.) sem falsos positivos.
+const CLASSIC_LAUGH_RE = /^(?:k{2,}|(?:ha){2,}h?|(?:he){2,}h?|(?:hi){2,}h?|(?:ho){2,}h?|(?:hu){2,}h?|(?:ka){2,}k?|(?:ke){2,}k?|(?:ki){2,}k?|(?:ko){2,}k?|(?:ku){2,}k?|(?:ks){2,}k?|(?:sk){2,}s?|(?:rs){2,}r?|(?:ja){2,}j?|(?:ua){2,}u?|(?:ah){2,}a?|(?:eh){2,}e?|lol+|lmao+|rofl+|lmfao+)+$/;
+const SMASH_AHSU_RE = /^[ahsu]{5,}$/;
+const SMASH_KAOSP_RE = /^[kaospd]{5,}$/;
+const SMASH_ASDF_RE = /^[asdfjklhg]{6,}$/;
+
+export function isBrazilianLaugh(text) {
+  const n = normMB(text);
+  if (!n || n.length > 80) return false;
+  const tokens = n.split(' ').filter(Boolean);
+  if (tokens.length === 0 || tokens.length > 4) return false;
+  // Permite até uma interjeição curta junto com a risada (ex.: "hsuahsaus mano").
+  let laughTokens = 0;
+  for (const tok of tokens) {
+    if (CLASSIC_LAUGH_RE.test(tok)) {
+      laughTokens++;
+      continue;
+    }
+    if (SMASH_AHSU_RE.test(tok) && tok.includes('h') && tok.includes('s') && /[au]/.test(tok)) {
+      laughTokens++;
+      continue;
+    }
+    if (
+      SMASH_KAOSP_RE.test(tok) &&
+      tok.includes('k') &&
+      (/[ps]/.test(tok)) &&
+      (/[ao]/.test(tok)) &&
+      (tok.match(/k/g)?.length >= 2 || /kp|pk|sk|ks|sp|ps/.test(tok))
+    ) {
+      laughTokens++;
+      continue;
+    }
+    if (SMASH_ASDF_RE.test(tok) && tok.includes('k') && tok.includes('s') && /[ajh]/.test(tok)) {
+      laughTokens++;
+      continue;
+    }
+    if (!/^(?:mano|cara|vei|vey|nossa|boa|essa|verdade|real|eita|po|ai|kkk+|haha+|rsrs+)$/.test(tok)) {
+      return false;
+    }
+  }
+  return laughTokens >= 1;
+}
+
 // Regras de coerência entre falas anteriores e a fala atual.
 // Cada regra procura um par (claimEarlier -> claimNow) nas falas do usuário.
 export const CONSISTENCY_CALLBACKS = [
@@ -284,7 +328,7 @@ export function detectUserTone(userMessage) {
   if (/\b(meu cachorro morreu|meu gato morreu|meu pai morreu|minha mae|passei fome|fui pobre|meu avo|minha avo|choro|triste|doenca grave|perdi meu)\b/.test(norm)) {
     return 'personal';
   }
-  if (/\b(sem paciencia|cansado disso|deixa quieto|para com isso|que saco|irritante|chato demais|chega)\b/.test(norm)) {
+  if (/\b(sem paciencia|cansado disso|deixa quieto|para com isso|que saco|irritante|me irrita|me irritou|irritando|da raiva|que raiva|que odio|insuportavel|ranco|saco cheio|me deixa em paz|nao aguento|chato demais|chega)\b/.test(norm)) {
     return 'frustrated';
   }
   if (/\b(nunca pensei|sera mesmo|curioso|interessante|quero entender|me ajuda a pensar|boa duvida|como funciona)\b/.test(norm)) {

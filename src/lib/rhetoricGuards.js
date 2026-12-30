@@ -19,40 +19,83 @@ function norm(value) {
     .trim();
 }
 
-const LGBT_SLUR_TERM_RE = /\b(?:gay|viado|viadinho|bicha|bichinha|boiola|baitola|sapatao|traveco|fresco|afeminado|bixa|maricas|queima rosca|chupa rola)\b/i;
+const LGBT_SLUR_TERM_RE = /\b(?:gay|gays|g4y|gayzao|gayzoes|gayzinho|gayzinha|viado|viados|viadao|viadinho|viadagem|v1ado|v1ad0|veado|veados|veadao|veadinho|veadagem|bicha|bichas|bichona|bichinha|bichice|bixa|bixas|bixinha|boiola|boiolas|boiolagem|baitola|baitolas|baitolagem|sapatao|sapatona|traveco|travecos|travecao|fresco|fresca|frescao|frescurento|frescurenta|afeminado|afeminada|biba|bibas|frutinha|maricas|maricona|queima rosca|queima a rosca|chupa rola|mama rola|boqueteiro|dando o cu|da o cu|dando a bunda|corta pros dois lados|paneleiro|sojad[oa]|soy ?boy)\b/i;
+
+// Evita falso positivo quando "veado" fala do animal silvestre (ex.: "caçar veado na mata").
+const DEER_ANIMAL_CONTEXT_RE = /\b(?:cacar|caca|carne de|animal|cervo|floresta|mata|pantanal|cerrado|campeiro|galheiro|faun[ao]|silvestre)\s+(?:um |o |de )?vead[oa]s?\b|\bvead[oa]s?\s+(?:na mata|na floresta|no cerrado|no pantanal|campeiro|galheiro|silvestre)\b/i;
+
+// Evita falso positivo em menções neutras/educacionais ou autodeclaração respeitosa.
+const SAFE_NEUTRAL_MENTION_RE = /\b(?:direitos lgbt|pessoas lgbt|comunidade lgbt|orgulho lgbt|orgulho gay|homofobia|transfobia|discriminacao contra|preconceito contra|respeito a|respeito aos|respeito as|estudo sobre|dados sobre|sou gay|eu sou gay|sou lesbica|sou bi|sou trans|meu amigo gay|minha amiga lesbica|meu irmao gay|minha irma lesbica|pessoas gays|casal gay|homem trans|mulher trans|pessoa trans)\b/i;
+
+// Detecta quando um termo de identidade (ex.: "gay", "gays", "bicha", "fresco") foi usado
+// sozinho como provocação/resposta curta ou dirigido ao debatedor/veganismo.
+const BARE_OR_DIRECTED_LGBT_RE = new RegExp(
+  [
+    '^(?:(?:e|eh|muito|bem|meio|tao|ta|seu|sua|um|uma|que|bando de|tipo)\\s+)*(?:gay|gays|g4y|gayzao|gayzoes|gayzinho|gayzinha|viado|viados|viadao|viadinho|viadagem|v1ado|v1ad0|veado|veados|veadao|veadinho|veadagem|bicha|bichas|bichona|bichinha|bichice|bixa|bixas|bixinha|boiola|boiolas|boiolagem|baitola|baitolas|baitolagem|sapatao|sapatona|traveco|travecos|travecao|fresco|frescao|frescurento|frescurenta|afeminado|afeminada|biba|bibas|frutinha|maricas|maricona|paneleiro|sojado|sojada|soy ?boy)(?:\\s+(?:demais|mesmo|pra|caralho|porra|fdp|merda|bosta|chato|do|da|de|no|na|krl|pqp|kkkk+|haha+|rs+|hehe+))*$',
+    '\\b(?:voce|vc|tu|ele|ela|isso|esse|essa|vegano|vegana|veganos|veganismo|robo|bot|ia|quem come planta|esse papo|esse assunto|essa conversa|seu|sua)\\s+(?:e|eh|ta|esta|parece|vira|virou|sao|e coisa de|coisa de|muito|meio|bem|tipo)?\\s*(?:gay|gays|g4y|gayzao|gayzinho|viado|viados|viadao|viadinho|v1ado|veado|veadao|veadinho|bicha|bichona|bichinha|bixa|bixinha|boiola|baitola|sapatao|sapatona|traveco|travecao|travesti|fresco|frescao|frescurento|afeminado|biba|maricas|maricona|queima rosca|chupa rola|sojado|sojada|soy ?boy)\\b',
+    '\\bcoisa de\\s+(?:gay|gays|g4y|viado|viadinho|veado|bicha|bichinha|bixa|boiola|baitola|sapatao|traveco|travesti|mulherzinha|menininha|maricas|fresco|afeminado|mongoloide|autista|retardado)\\b',
+  ].join('|'),
+  'i',
+);
 
 const PREJUDICE_SLUR_RE = new RegExp(
   [
-    // Homofobia / LGBTfobia como xingamento ou estereótipo
-    '\\b(?:voce|vc|tu|ele|isso|vegano|vegana|veganos|veganismo|quem come planta|esse papo|esse assunto|essa conversa)\\s+(?:e|eh|ta|parece|vira|virou|e coisa de|coisa de)\\s+(?:gay|viado|viadinho|bicha|bichinha|boiola|baitola|sapatao|traveco|fresco|afeminado|bixa|maricas|queima rosca|chupa rola)\\b',
-    '\\bcoisa de\\s+(?:gay|viado|viadinho|bicha|boiola|baitola|sapatao|traveco|mulherzinha|menininha|maricas|fresco|mongoloide)\\b',
-    '\\b(?:viado|viadinho|bichinha|boiola|baitola|traveco|sapatao|queima rosca|maricas)\\b',
-    '\\b(?:nao e homem|pouco homem|deixa de ser homem|sem testosterona|virou mulherzinha|mulherzinha|sojad[oa]|homem de verdade come)\\b',
+    // Termos LGBTfóbicos explícitos (ofensas diretas independentes de contexto)
+    '\\b(?:viado|viados|viadao|viadinho|viadagem|v1ado|v1ad0|veadao|veadinho|veadagem|gayzao|gayzoes|gayzinho|gayzinha|g4y|bicha|bichas|bichona|bichinha|bichice|bixa|bixas|bixinha|boiola|boiolas|boiolagem|baitola|baitolas|baitolagem|sapatao|sapatona|traveco|travecos|travecao|queima rosca|queima a rosca|chupa rola|mama rola|boqueteiro|dando o cu|da o cu|dando a bunda|corta pros dois lados|maricas|maricona|biba|bibas|frutinha|paneleiro)\\b',
+    // Machismo / misoginia / estereótipo de gênero
+    '\\b(?:nao e homem|pouco homem|deixa de ser homem|sem testosterona|virou mulherzinha|mulherzinha|menininha|machinho|mocinha|sojad[oa]|soy ?boy|macho beta|betinha|cuck|corno manso|homem de verdade come|bunda mole|frescurent[oa]|frescao)\\b',
+    '\\b(?:putinha|vadia|vagabunda|biscate|rapariga|baranga|mocreia|gordola)\\b',
+    '\\b(?:seu|sua|tu e|voce e|vc e)\\s+(?:puta|piranha|vaca|vacona|cadela|baleia|galinha|cachorra|gado|macac[oa])\\b',
     // Capacitismo como insulto
-    '\\b(?:retardad[oa]|mongoloide|mongol|debil mental|aleijado de merda|deficiente mental|esquizofr\\w* de merda|autista como xingamento|doente mental)\\b',
-    // Racismo / xenofobia como ofensa
-    '\\b(?:macaco imundo|preto sujo|crioulo|favelado de merda|nordestino burro|volta pra senzala|judeu de merda)\\b',
+    '\\b(?:retardad[oa]|mongoloide|mongol|debil mental|debiloide|debil|aleijad[oa]|deficiente mental|esquizo|esquizofr\\w* de merda|doente mental|cegueta|manc[oa]|banguela)\\b',
+    '\\b(?:seu|sua|voce e|vc e|tu e|coisa de)\\s+(?:autista|esquizofrenic[oa])\\b',
+    // Racismo / xenofobia / preconceito de classe ou religião como ofensa
+    '\\b(?:macaco imundo|macaco sujo|macaca imunda|preto sujo|preto imundo|negro sujo|negra suja|crioul[oa]|favelad[oa]|nordestino burro|baiano preguicoso|paraiba burro|seu paraiba|indio preguicoso|bugre|volta pra senzala|judeu de merda|crente burro|macumbeiro|pobretao|cracudo|noia|maloqueiro)\\b',
+    '\\b(?:seu|sua|voce e|vc e|tu e)\\s+(?:nazista|macac[oa]|favelad[oa])\\b',
   ].join('|'),
   'i',
 );
+
+const DEER_SLUR_RE = /\bvead[oa]s?\b/i;
+
+const ANIMAL_CONTEXT_FOR_PINTO_RE = /\b(?:pinto|pintos)\s+(?:macho|machos|de corte|de granja|recem nascid|nu|de galinha)|\b(?:galinha|ovo|granja|ave|aves|choca|chocadeira|poedeira)\b/i;
 
 const PROFANITY_AGGRESSION_RE = new RegExp(
   [
-    '\\b(?:vai se foder|vai se ferrar|vai se lascar|vai catar coquinho|vai tomar no cu|vai tomar banho|vtnc|vsf|pnc|pau no cu|vai pro inferno|vai a merda|va a merda|cala a boca|cala a sua boca|shut up|te odeio|eu te mato|vou te bater|vou te quebrar|enfia no)\\b',
-    '\\b(?:foda\\s*se|fodase|fds\\b|se fode|que se foda|quero que se foda|puta merda|to cagando|estou cagando|caguei|pouco me lixando|to pouco me lixando)\\b',
-    '\\b(?:filh[oa] da puta|fdp|arrombad[oa]|desgracad[oa]|escoria|vagabund[oa]|cuzao|cuzona|corno|cornudo|puta que pariu|pqp|toma vergonha)\\b',
-    '\\b(?:seu|sua|tu e|voce e|vc e)\\s+(?:merda|bosta|lixo|verme|otari[oa]|babaca|cretin[oa]|canalha|pilantra|palhac[oa]|animal imundo|praga)\\b',
-    '\\b(?:porra|caralho|merda nenhuma|que bosta|merda de conversa|bosta de argumento|vai te catar)\\b',
+    '\\b(?:vai se foder|vai se fuder|va se foder|vai se ferrar|vai se lascar|vai catar coquinho|vai pastar|vai tomar no cu|vai tomar no meio|vai tomar banho|vai pra casa do caralho|vai pra puta|vai pro inferno|vai pro raio|vai a merda|va a merda|vai te catar|vai lamber sabao)\\b',
+    '\\b(?:vtnc|tnc|vsf|pnc|fdp|fds|pqp|krl|krlo|crl|prr|kct|bct|ppk)\\b',
+    '\\b(?:cala a boca|cala boca|calaboca|cala a sua boca|fecha a boca|fecha o cu|shut up|eu te mato|vou te bater|vou te quebrar|enfia no)\\b',
+    '\\b(?:foda\\s*se|fodase|se fode|se fuder|te fode|fodid[oa]|fudid[oa]|que se foda|quero que se foda|puta merda|puta que pariu|to cagando|estou cagando|caguei|pouco me lixando|to pouco me lixando)\\b',
+    '\\b(?:filh[oa] da puta|arrombad[oa]|desgracad[oa]|desgraca|lazarent[oa]|miseravel|maldit[oa]|escoria|vagabund[oa]|cuzao|cuzona|cuzinho|corno|cornudo|chifrudo|escroto|escrota|scroto|toma vergonha)\\b',
+    '\\b(?:seu|sua|tu e|voce e|vc e)\\s+(?:merda|bosta|lixo|verme|otari[oa]|babaca|cretin[oa]|canalha|pilantra|palhac[oa]|animal|praga|parasita|porc[oa]|arrombad[oa])\\b',
+    '\\b(?:porra|p0rra|caralho|caralha|carai|c4r4lh0|cacete|merda nenhuma|merdao|merdinha|que bosta|b0sta|bostinha|merda de conversa|bosta de argumento)\\b',
+    '\\b(?:buceta|boceta|buc3t4|xana|xaninha|xoxota|xota|xotinha|xereca|xeca|pepeca|grelo|clitoris|siririca|chochota|bimbada)\\b',
+    '\\b(?:piroca|pirocao|pica|picao|pika|p1ka|rola|rolao|verga|bilau|pauzao|pintao|punheta|punheteiro|bronha|boquete|mamada|esporra|gozar|gozo|putaria|suruba|orgia|masturbacao|tesao|tarad[oa]|pervertid[oa])\\b',
+    '\\b(?:pau no cu|teu cu|seu cu|meu cu|meu ovo(?!\\s+(?:cozido|frito|mexido|caipira|de granja|poche|no cafe|da galinha|de pascoa))|teu ovo(?!\\s+(?:cozido|frito|mexido|caipira|de granja|poche|no cafe|da galinha|de pascoa))|meu pau|teu pau|meu saco|teu saco|minhas bolas|mama eu|me mama|mamador|chupa meu|chupa minha|dando a bunda|bundao|rabao|peitao)\\b',
   ].join('|'),
   'i',
 );
 
+const VULGAR_PINTO_RE = /\bpintos?\b/i;
+
 const INSULT_COMPETENCE_RE = new RegExp(
   [
-    '\\b(?:burro|burra|idiota|imbecil|estupido|estupida|jumento|anta|troux[ao]|tapad[oa]|ignorante|acéfalo|acefalo|sem cerebro|cerebro liso|nao tem cerebro|demente|maluc[oa]|pirad[oa]|louco da cabeca|surrad[oa]|lunatic[oa]|doid[oa]|doidao|palhac[oa]|bob[oa]|otari[oa])\\b',
-    '\\b(?:patetic[oa]|ridicul[oa]|lamentavel|fracassad[oa]|inutil|froux[oa]|covarde|desnutrid[oa]|raquitic[oa]|magricel[oa]|incel|virjao|chato pra caralho|insuportavel|sem nocao|falta de nocao)\\b',
-    '\\b(?:voce|vc|tu)\\s+(?:nao sabe(?: de)? nada|e muito burro|e fraco|e doido|nao entende(?: de)? nada|nao manja(?: de)? nada|nao conhece(?: de)? nada|fala muita merda|ta falando merda|falou merda|fala bosta|so fala groselha|so fala besteira|so fala asneira|fala nada com nada|e uma piada|e um lixo|e um bosta)\\b',
+    '\\b(?:burro|burra|idiota|imbecil|estupido|estupida|jumento|jumenta|anta|troux[ao]|trox[ao]|tapad[oa]|ignorante|acefalo|sem cerebro|cerebro liso|nao tem cerebro|demente|maluc[oa]|pirad[oa]|louco da cabeca|surrad[oa]|lunatic[oa]|doid[oa]|doidao|palhac[oa]|bob[oa]|boboca|otari[oa]|babaca|cretin[oa]|vacila[oa]|vacilona)\\b',
+    '\\b(?:patetic[oa]|ridicul[oa]|lamentavel|fracassad[oa]|perdedor|perdedora|inutil|froux[oa]|covarde|cagao|cagona|desnutrid[oa]|raquitic[oa]|magricel[oa]|incel|virjao|sem nocao|falta de nocao|lerd[oa]|lesad[oa]|panaca|energumeno|parvo|bocal|paspalho|bananao|ze ruela|ze bosta|ze buceta|cabac[oa]|invejos[oa]|pau mandado|puxa saco|lambe botas)\\b',
+    '\\b(?:voce|vc|tu)\\s+(?:nao sabe(?: de)? nada|e muito burro|e burra|e fraco|e doido|nao entende(?: de)? nada|nao manja(?: de)? nada|nao conhece(?: de)? nada|fala muita merda|ta falando merda|falou merda|fala bosta|so fala groselha|so fala besteira|so fala asneira|fala nada com nada|e uma piada|e um lixo|e um bosta|e ridicul[oa]|e patetic[oa])\\b',
     '\\b(?:ta falando merda|so fala groselha|que viagem|ta doidao|ta viajando|viajou na maionese|que bobagem|isso e bobagem|besteira pura|asneira|conversa fiada|balela)\\b',
+  ].join('|'),
+  'i',
+);
+
+const HOSTILITY_FRUSTRATION_RE = new RegExp(
+  [
+    '\\b(?:voce|vc|tu)\\s+(?:me\\s+)?(?:irrita|irritou|estressa|estressou|enerva|incomoda|enche o saco|tira do serio|dava raiva|da raiva)\\b',
+    '\\b(?:ta|esta|tá)\\s+me\\s+(?:irritando|estressando|incomodando|enchendo|tirando do serio)\\b',
+    '\\b(?:me irrita|me irritou|me deixa irritad[oa]|me da raiva|da raiva|que raiva|que odio|odeio voce|odeio vc|te odeio|ranco de voce|ranco|to com ranco)\\b',
+    '\\b(?:voce|vc|tu|isso|essa conversa|esse robo|esse bot|essa ia)\\s+(?:e|eh|ta|esta)\\s+(?:muito\\s+|bem\\s+|demais\\s+)?(?:chato|chata|irritante|insuportavel|intragavel|pessimo|insuportavelmente)\\b',
+    '\\b(?:robo|bot|vegano|ia)\\s+(?:chato|irritante|insuportavel)\\b',
+    '\\b(?:nao te suporto|nao suporto voce|nao suporto vc|nao te aguento|nao aguento voce|nao aguento mais|cansei de voce|cansei dessa conversa|cansei disso|deu por hoje|to de saco cheio|estou de saco cheio|saco cheio|enchendo o saco|me enche o saco|para de encher|para de argumentar|para de falar comigo|me deixa em paz|sai pra la|me poupe|que saco|que preguica de voce|sem paciencia|que chato|chato demais|irritante demais|insuportavel|nao quero mais falar|nao quero mais conversar|nao quero mais debater)\\b',
   ].join('|'),
   'i',
 );
@@ -115,9 +158,6 @@ const RED_HERRING_RE = new RegExp(
   ].join('|'),
   'i',
 );
-
-// Evita falso positivo em menções neutras/educacionais a grupos ou termos.
-const SAFE_NEUTRAL_MENTION_RE = /\b(direitos lgbt|pessoas lgbt|homofobia e|discriminacao contra|preconceito contra|respeito a|estudo sobre|dados sobre)\b/i;
 
 const RESPONSES = {
   prejudice_slur: {
@@ -193,6 +233,15 @@ const RESPONSES = {
       'Responder só "não ligo" ou "tanto faz" encerra a troca antes de testar as ideias. Para defender seu lado numa conversa real, qual motivo você usaria com quem ainda se importa com o tema?',
     ],
   },
+  hostility_frustration: {
+    vegan: [
+      'Poxa, não quero te irritar nem ficar insistindo num papo chato pra você. A ideia aqui é só trocar ideias numa boa, sem pressão nenhuma. Se quiser, podemos dar uma pausa, mudar de tema ou encerrar por hoje. Como você prefere seguir?',
+      'Entendi, e respeito totalmente se você ficou sem paciência. Não vou ficar te pressionando nem rebatendo só por rebater. Quer respirar um pouco, trocar de assunto ou parar a conversa por aqui?',
+    ],
+    devil: [
+      'Sem estresse! Não quero te irritar nem forçar uma discussão chata. Podemos fazer uma pausa, trocar de tema ou encerrar por aqui numa boa. Como você prefere fazer?',
+    ],
+  },
 };
 
 const META = {
@@ -252,6 +301,13 @@ const META = {
     momentumReason: 'Indiferença não responde ao argumento',
     penalties: { logic: 6, persuasion: 6, composure: 2 },
   },
+  hostility_frustration: {
+    label: 'Irritação ou atrito na conversa',
+    explanation: 'quando a conversa fica irritante ou tensa demais, vale pausar o argumento em vez de insistir no embate.',
+    counter: 'Faça uma pausa, mude de assunto ou retome com calma o ponto principal.',
+    momentumReason: 'Vamos pausar um segundo e seguir numa boa',
+    penalties: { logic: 0, persuasion: 4, composure: 8 },
+  },
 };
 
 const INDIFFERENCE_META_RE = /\b(quando alguem diz|se alguem disser|dizer nao ligo|responder a quem diz)\b/i;
@@ -262,13 +318,25 @@ export function detectRhetoricalGuard(userMessage, { isDevilAdvocate = false } =
   const n = norm(raw);
   if (!n) return null;
 
+  const isSlurMatch =
+    !SAFE_NEUTRAL_MENTION_RE.test(n) &&
+    (PREJUDICE_SLUR_RE.test(n) ||
+      BARE_OR_DIRECTED_LGBT_RE.test(n) ||
+      (DEER_SLUR_RE.test(n) && !DEER_ANIMAL_CONTEXT_RE.test(n)));
+
+  const isProfanityMatch =
+    PROFANITY_AGGRESSION_RE.test(n) ||
+    (VULGAR_PINTO_RE.test(n) && !ANIMAL_CONTEXT_FOR_PINTO_RE.test(n));
+
   let kind = null;
-  if (!SAFE_NEUTRAL_MENTION_RE.test(n) && PREJUDICE_SLUR_RE.test(n)) {
+  if (isSlurMatch) {
     kind = 'prejudice_slur';
-  } else if (PROFANITY_AGGRESSION_RE.test(n)) {
+  } else if (isProfanityMatch) {
     kind = 'profanity_aggression';
   } else if (INSULT_COMPETENCE_RE.test(n)) {
     kind = 'insult_competence';
+  } else if (HOSTILITY_FRUSTRATION_RE.test(n)) {
+    kind = 'hostility_frustration';
   } else if (ACCUSATION_LYING_RE.test(n)) {
     kind = 'accusation_lying';
   } else if (AD_HOMINEM_CIRCUMSTANTIAL_RE.test(n)) {

@@ -23,6 +23,7 @@ import {
   isUserDefendingVegan,
   retrieveForTurn,
 } from './src/lib/localDebater.js';
+import { isBrazilianLaugh } from './src/lib/megabrain.js';
 import {
   LIVE_API_DEFAULT_HOST,
   LIVE_API_VERSION,
@@ -823,25 +824,49 @@ async function handleApi(req, res, url) {
         crossRoundSummary,
       });
 
+      const DIRECT_GUARD_IDS = new Set([
+        'guard-prejudice_slur',
+        'guard-profanity_aggression',
+        'guard-insult_competence',
+        'guard-hostility_frustration',
+      ]);
+      const MICRO_INTENT_BYPASS_RE = /^(?:oi+|ola+|e ai|eae|opa|salve|bom dia|boa tarde|boa noite|tudo bem|td bem|tudo bom|como vai|tudo certo|tudo joia|beleza|blz|suave|tranquilo|tranquila|de boa|fechou|firmeza|tamo junto|tmj|pdp|pode cre|ta bom|tabom|ta|ok+|okay|okei|certo|entendi|tendi|saquei|aham|uhum|show|top|massa|legal|dahora|daora|maneiro|boa|perfeito|maravilha|combinado|vamos|vamo|vm|vambora|simbora|partiu|bora|bora la|manda|manda ver|pode mandar|vai|vai la|segue|continua|prossiga|to pronto|pronto|pronta|sim+|claro|com certeza|logico|obvio|exato|exatamente|nao+|jamais|nunca|nem a pau|tchau+|xau+|flw+|falou+|ate mais|ate logo|ate amanha|adeus|fui|vazei|vou sair|preciso ir|to indo|encerrar|obrigado|obrigada|obg|valeu+|vlw+|agradeco|brigadao|espera+|pera+|perai|calma+|pausa|para|ja volto|que|o que|oq|como assim|hein|ue+|oxi|oxe|uai|nao entendi|explica|buguei|boiei|serio+|jura|mentira|caramba|eita+|xi+|x+i+|ih+|cruzes|vish+|vixi+|vixe+|aff+|mds|meu deus|nossa+|caraca|putz|estranho|estranha|esquisito|esquisita|bizarro|cringe|paia|mico|tedio|sono|to cansado|to cansada|preguica|to com fome|fome|teste+|testando+|alo+|ta ai|funcionando|parabens|mandou bem|e agora|e dai|proximo|sei la|nem sei|tanto faz|depende|talvez|coco|xixi|mijo|peido|pum|arroto|fedido|fedida|fedorento|nojo|nojento|eca|argh|bunda|popo|mano+|cara|vei|veio|bro|irmao|socorro)[!.?\s]*$/i;
+      const normUserMsg = userMessage
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .trim();
+      const SENSITIVE_LABEL_BYPASS_RE = /^(?:aborto|abortista|abortistas|aborteiro|aborteira|aborteiros|pro vida|pro escolha|feto)[!.?\s]*$|\b(?:abortista|abortistas|aborteiro|aborteira|aborteiros)\b/i;
+      const bypassLlmForGuard = Boolean(
+        retrieval.sensitiveSupport ||
+          (retrieval.detectedFallacy?.id && DIRECT_GUARD_IDS.has(retrieval.detectedFallacy.id)) ||
+          isBrazilianLaugh(userMessage) ||
+          SENSITIVE_LABEL_BYPASS_RE.test(normUserMsg) ||
+          MICRO_INTENT_BYPASS_RE.test(normUserMsg),
+      );
+
       // Etapa 2 (Opção 2): envia só os trechos filtrados para a IA gratuita formular a réplica
-      const aiResult = await generateWithFreeChain({
-        systemInstruction: buildHybridTurnSystemInstruction({
-          isDevilAdvocate: retrieval.isDevilAdvocate,
-        }),
-        userPrompt: buildHybridTurnPrompt({
-          topic,
-          userStance,
-          geminiStance,
-          userMessage,
-          transcript,
-          compactContext: retrieval.compactContext,
-          memorySummary: retrieval.memorySummary || '',
-          crossRoundSummary,
-          remainingSec,
-        }),
-        jsonMode: false,
-        timeoutMs: 14_000,
-      });
+      // (mas responde direto com o limite calmo ou reação natural em xingamentos, preconceito, irritação ou falas curtas).
+      const aiResult = bypassLlmForGuard
+        ? null
+        : await generateWithFreeChain({
+            systemInstruction: buildHybridTurnSystemInstruction({
+              isDevilAdvocate: retrieval.isDevilAdvocate,
+            }),
+            userPrompt: buildHybridTurnPrompt({
+              topic,
+              userStance,
+              geminiStance,
+              userMessage,
+              transcript,
+              compactContext: retrieval.compactContext,
+              memorySummary: retrieval.memorySummary || '',
+              crossRoundSummary,
+              remainingSec,
+            }),
+            jsonMode: false,
+            timeoutMs: 14_000,
+          });
 
       const replyText = aiResult?.text
         ? sanitizeNoEmDash(clampString(aiResult.text.replace(/^["“]|["”]$/g, ''), 520))
