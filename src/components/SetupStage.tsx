@@ -6,6 +6,8 @@ import { useEffect, useRef, useState } from 'react';
 import { TOPIC_PRESETS } from '../data/presets';
 import { CheckIcon, ChevronDownIcon, SwapIcon } from './Icons';
 
+import type { CrossRoundContext } from '../lib/sessionMemory';
+
 interface SetupStageProps {
   selectedTopicId: string;
   onSelectTopic: (topicId: string) => void;
@@ -19,6 +21,8 @@ interface SetupStageProps {
   systemBanner: string | null;
   bannerActionLabel?: string | null;
   onBannerAction?: () => void;
+  sessionStats?: CrossRoundContext | null;
+  onClearMemory?: () => void;
   onStartRound: () => void;
 }
 
@@ -34,6 +38,8 @@ export function SetupStage({
   systemBanner,
   bannerActionLabel,
   onBannerAction,
+  sessionStats,
+  onClearMemory,
   onStartRound,
 }: SetupStageProps) {
   const [swapAnimKey, setSwapAnimKey] = useState(0);
@@ -112,6 +118,32 @@ export function SetupStage({
           <div className="setup-sources-meta tabular">
             301 argumentos · 29 objeções políticas · 756 verbetes
           </div>
+          {sessionStats && sessionStats.totalRounds > 0 ? (
+            <div className="setup-memory-strip tabular" aria-label="Seu histórico nesta sessão">
+              <span>
+                Memória ativa: {sessionStats.totalRounds}{' '}
+                {sessionStats.totalRounds === 1 ? 'rodada' : 'rodadas'}
+              </span>
+              <span className="meta-sep" aria-hidden="true">·</span>
+              <span>
+                {sessionStats.wins} {sessionStats.wins === 1 ? 'vitória' : 'vitórias'}
+              </span>
+              <span className="meta-sep" aria-hidden="true">·</span>
+              <span>Média {sessionStats.avgAll}</span>
+              {onClearMemory ? (
+                <>
+                  <span className="meta-sep" aria-hidden="true">·</span>
+                  <button
+                    type="button"
+                    className="setup-memory-clear"
+                    onClick={onClearMemory}
+                  >
+                    Limpar memória
+                  </button>
+                </>
+              ) : null}
+            </div>
+          ) : null}
         </div>
 
         <aside className="setup-card-column" aria-label="Configuração do debate">

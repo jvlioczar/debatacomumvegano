@@ -28,6 +28,7 @@ export interface TurnRetrievalResult {
   matchedEpi: string[];
   detectedFallacy: DetectedFallacy | null;
   compactContext: string;
+  memorySummary?: string;
   fallbackReply: string;
   usedKeys: string[];
   isDevilAdvocate: boolean;
@@ -43,6 +44,7 @@ export function buildOpeningReply(params: {
   topic: string;
   userStance: string;
   geminiStance: string;
+  openingPrefix?: string;
 }): {
   reply: string;
   usedKeys: string[];
@@ -58,6 +60,7 @@ export function retrieveForTurn(params: {
   transcript?: Array<{ speaker: 'YOU' | 'GEMINI'; text: string; timestampSec: number }>;
   usedKeys?: string[];
   remainingSec?: number;
+  crossRoundSummary?: string;
 }): TurnRetrievalResult;
 
 export function computeLocalMomentum(params: {

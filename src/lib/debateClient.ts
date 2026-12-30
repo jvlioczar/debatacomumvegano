@@ -86,6 +86,7 @@ export async function startDebateRound(params: {
   topic: string;
   userStance: string;
   geminiStance: string;
+  openingPrefix?: string;
 }): Promise<StartRoundResult> {
   const remote = await postJson('/api/debate/start', params);
   if (remote && typeof remote.reply === 'string' && remote.reply.trim()) {
@@ -115,6 +116,7 @@ export async function sendDebateTurn(params: {
   transcript: TranscriptLine[];
   usedKeys: string[];
   remainingSec: number;
+  crossRoundSummary?: string;
 }): Promise<DebateTurnResult> {
   const remote = await postJson('/api/debate/turn', params);
   if (remote && typeof remote.reply === 'string' && remote.reply.trim() && remote.momentum) {
@@ -137,6 +139,7 @@ export async function sendDebateTurn(params: {
     transcript: params.transcript,
     usedKeys: params.usedKeys,
     remainingSec: params.remainingSec,
+    crossRoundSummary: params.crossRoundSummary,
   });
 
   const elapsedSec = Math.max(0, 105 - params.remainingSec);

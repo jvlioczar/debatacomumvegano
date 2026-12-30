@@ -67,6 +67,8 @@ export function buildHybridTurnPrompt(params: {
   userMessage: string;
   transcript?: Array<{ speaker: 'YOU' | 'GEMINI'; text: string; timestampSec: number }>;
   compactContext?: string;
+  memorySummary?: string;
+  crossRoundSummary?: string;
   remainingSec?: number;
 }): string;
 

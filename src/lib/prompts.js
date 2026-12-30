@@ -128,7 +128,7 @@ export function buildMomentumPrompt({
   transcript,
 }) {
   const recentLines = transcript
-    .slice(-14)
+    .slice(-40)
     .map((entry) => {
       const sec = Math.max(0, Math.round(Number(entry.timestampSec) || 0));
       const mins = Math.floor(sec / 60);
@@ -386,11 +386,17 @@ export function buildHybridTurnPrompt({
   userMessage,
   transcript = [],
   compactContext = '',
+  memorySummary = '',
+  crossRoundSummary = '',
   remainingSec = 105,
 }) {
   const history = transcript
-    .slice(-6)
-    .map((entry) => `${entry.speaker === 'YOU' ? 'Usuário' : 'IA'}: ${escapeXmlData(entry.text)}`)
+    .slice(-36)
+    .map((entry) => {
+      const sec = Math.max(0, Math.round(Number(entry.timestampSec) || 0));
+      const ts = `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+      return `[${ts}] ${entry.speaker === 'YOU' ? 'Usuário' : 'IA'}: ${escapeXmlData(entry.text)}`;
+    })
     .join('\n');
 
   const parts = [
@@ -400,6 +406,12 @@ export function buildHybridTurnPrompt({
     `Tempo restante: ${Math.max(0, Math.round(remainingSec))}s.`,
   ];
 
+  if (crossRoundSummary) {
+    parts.push(`<cross_round_memory>\n${escapeXmlData(crossRoundSummary)}\n</cross_round_memory>`);
+  }
+  if (memorySummary) {
+    parts.push(`<round_memory>\n${escapeXmlData(memorySummary)}\n</round_memory>`);
+  }
   if (history) {
     parts.push(`<recent_history>\n${history}\n</recent_history>`);
   }

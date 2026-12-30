@@ -34,6 +34,7 @@ interface PostStageProps {
   config: RoundConfig;
   verdict: JudgeVerdict | null;
   verdictSource?: 'ai' | 'local' | null;
+  evolutionNote?: string | null;
   loading: boolean;
   error: string | null;
   keyError?: boolean;
@@ -101,6 +102,7 @@ export function PostStage({
   config,
   verdict,
   verdictSource,
+  evolutionNote,
   loading,
   error,
   keyError,
@@ -414,6 +416,10 @@ export function PostStage({
             {acordosCount} {acordosCount === 1 ? 'acordo' : 'acordos'}
           </span>
         </div>
+      ) : null}
+
+      {evolutionNote ? (
+        <p className="verdict-evolution-note tabular">{evolutionNote}</p>
       ) : null}
 
       <div className="post-top-grid">

@@ -256,7 +256,7 @@ export const MEGABRAIN_EXTRA_CONTEXTS = [
   {
     id: 'MBX_ENTRETENIMENTO_ANIMAL',
     family: 'I',
-    match: /\b(rodeio|vaquejada|farra do boi|rinha|corrida de cavalo|turfe|charrete|circo|zoologico|aquario|golfinho|orca|sea world|selfie com bicho|cafe com gato|fazendinha|cavalgada)\b/i,
+    match: /\b(rodeio|vaquejada|farra do boi|rinha|corrida de cavalo|turfe|charrete|circo|aquario|golfinho|orca|sea world|selfie com bicho|cafe com gato|fazendinha|cavalgada)\b/i,
     vegan: [
       'A gente consegue se divertir e ensinar crianças sobre natureza com música, santuários de resgate, documentários e parques abertos, sem precisar prender animal em tanque ou usar choque e sedém pra arrancar salto em arena. Quando você vai a um show ou festa, o que faz ele ser bom de verdade: o animal assustado ou a convivência e a cultura?',
     ],
@@ -268,7 +268,7 @@ export const MEGABRAIN_EXTRA_CONTEXTS = [
   {
     id: 'MBX_INSETOS_PRAGAS',
     family: 'N',
-    match: /\b(barata|pernilongo|mosquito|dengue|carrapato|pulga|formiga|rato|escorpiao|aranha|javali|especie invasora|dedetizacao|veneno pra rato|mata mosquito)\b/i,
+    match: /\b(barata|pernilongo|mosquito|dengue|carrapato|pulga|formiga|rato|escorpiao|aranha|dedetizacao|veneno pra rato|mata mosquito)\b/i,
     vegan: [
       'Se defender de mosquito com dengue, escorpião dentro de casa ou praga que ameaça a própria saúde é autodefesa clara, não tem nada a ver com criar um boi ou porco só pra virar lanche! O veganismo é evitar sofrimento desnecessário no que dá pra escolher, não virar mártir diante de um pernilongo. Faz sentido separar autodefesa de consumo?',
     ],
@@ -545,5 +545,173 @@ export const MEGABRAIN_EXTRA_CONTEXTS = [
       'Esse dilema do incêndio mostra que, quando pressionados ao limite, quase todos nós atribuímos um peso moral maior à vida humana do que à de outros animais.',
     ],
     next: ['A13', 'F1', 'A8'],
+  },
+  {
+    id: 'MBX_JAVALI_INVASOR_CONTRAC',
+    family: 'F',
+    match: /\b(javali invasor|javali.*controle populacional|controle populacional.*javali|javali|javaporco|especie invasora|especies invasoras|contraceptivo|pzp|gonacon|castrar e devolver|abate de javali|controle de javali|fauna exotica|dispersa os animais)\b/i,
+    vegan: [
+      'Espécie invasora é um problema real e quem trouxe quase sempre foi o próprio ser humano! O ponto prático é que a caça de javali já é liberada no Brasil desde 2013 e não resolveu, porque ela espalha os grupos pra áreas novas. Quando se discute manejo, vale comparar métodos menos violentos (como barreiras, monitoramento e contraceptivos como PZP ou GonaCon) em vez de apostar só no abate. Mas diz aí: mesmo num caso ambiental difícil, isso muda nossa escolha tranquila no supermercado?',
+    ],
+    critic: [
+      'Na biologia da conservação, espécies exóticas invasoras como o javali destroem lavouras e fauna nativa sem predador natural. Métodos contraceptivos funcionam melhor em áreas pequenas e fechadas, não em escala de país inteiro.',
+    ],
+    next: ['F1', 'F6', 'E1'],
+  },
+  {
+    id: 'MBX_ZOOLOGICO_SANTUARIO_CONSERV',
+    family: 'I',
+    match: /\b(zoologico|zoo|bioparque|girafa|santuario virtual|escola publica.*elefante|educacao ambiental.*zoologico|criadouro cientifico|conservacao.*zoologico|tirar o elefante|arca de noe.*zoo)\b/i,
+    vegan: [
+      'Ninguém que defende animais é contra conservação de verdade! Dá pra diferenciar zoológico comercial de exibição e projetos sérios de resgate e reintrodução em habitat natural, sem confinar elefantes e grandes mamíferos pra virar passeio. E sobre crianças de escola pública, educação ambiental hoje funciona muito melhor com parques abertos, unidades de conservação, ciência e tecnologia do que olhando um bicho estressado atrás do vidro. Você acha que prender o indivíduo é o único jeito de salvar uma espécie?',
+    ],
+    critic: [
+      'Bons zoológicos modernos ajudam na reprodução de espécies ameaçadas, pesquisa veterinária e educação ambiental pra crianças que nunca veriam esses animais na natureza. Colocar todo zoológico na mesma caixa de circo ruim simplifica demais.',
+    ],
+    next: ['I20', 'I21', 'B5'],
+  },
+  {
+    id: 'MBX_CAMBRIDGE_CONSCIENCIA',
+    family: 'A',
+    match: /\b(declaracao de cambridge|stephen hawking|nova york.*consciencia|teste do espelho|autoconhecimento|senciencia.*sentimento|porcos.*sentimentos)\b/i,
+    vegan: [
+      'Você tocou num ponto científico super importante! A Declaração de Cambridge sobre a Consciência (e depois a de Nova York) confirmou o que a neurociência já mostra: mamíferos, aves e até muitos outros animais têm substratos neurológicos pra consciência, medo e dor. O teste do espelho não é a única prova de vida mental rica, e a gente nem precisa que um porco escreva poesia pra saber que ele não quer sofrer. Que capacidade você acha que realmente importa pra merecer respeito?',
+    ],
+    critic: [
+      'Reconhecer senciência e reação à dor não significa dizer que um porco ou peixe tenha os mesmos sentimentos complexos ou a mesma autoconsciência de um ser humano adulto.',
+    ],
+    next: ['A1', 'A2', 'A8'],
+  },
+  {
+    id: 'MBX_COURO_JACARE_SUBSISTENCIA',
+    family: 'I',
+    match: /\b(couro de jacare|repovoamento|criacao de subsist|galinha no sertao|quintal.*galinha|no sertao.*galinha|pessoa no sertao)\b/i,
+    vegan: [
+      'A ética animal não cobra a mesma coisa de quem cria galinha no quintal por pura sobrevivência no sertão e de quem tem mercado cheio na cidade! É justamente por isso que a definição fala em "na medida do possível e do praticável". Já transformar pele de jacaré ou carne em comércio lucrativo é bem diferente de necessidade real. Faz sentido separar sobrevivência de quem não tem escolha do consumo urbano por costume?',
+    ],
+    critic: [
+      'No caso de programas regulamentados de manejo sustentável ou criações familiares de subsistência, muita gente vê uma relação bem mais equilibrada com a natureza do que na indústria intensiva.',
+    ],
+    next: ['I10', 'D7', 'F1'],
+  },
+  {
+    id: 'MBX_CARNE_VERMELHA_PROCESSADA_OMS',
+    family: 'G',
+    match: /\b(mesmo grupo.*cigarro|grupo 1|grupo 2a|carne processada|carne vermelha.*inca|inca recomenda|o que vale e a dose|igual agua.*dose|oms.*cancer)\b/i,
+    vegan: [
+      'Boa checagem técnica! A OMS separa mesmo as duas coisas: carne processada (salsicha, bacon, presunto) está no grupo 1 de evidência de risco de câncer, junto com o cigarro (o que mede a certeza da prova científica, não que mate na mesma proporção), e carne vermelha fresca está no grupo 2A. Já o INCA recomenda reduzir as duas no Brasil. Mas o principal continua fora do câncer: se existe prato bom sem isso, por que insistir no sofrimento animal?',
+    ],
+    critic: [
+      'É desonesto dizer que carne vermelha fresca é igual cigarro: o grupo da classificação indica força da evidência estatística, não tamanho do risco, e na prática o que pesa mesmo é a quantidade e o equilíbrio da dieta.',
+    ],
+    next: ['G15', 'G16', 'G18'],
+  },
+  {
+    id: 'MBX_ABATE_INSENSIBILIZACAO',
+    family: 'B',
+    match: /\b(insensibiliz|pistola pneumatica|abate respeitoso|abate humanitario|nao pressente a morte|vida digna.*abate|42 dias|frango.*42|porco viveria anos|deita na mesma lama)\b/i,
+    vegan: [
+      'Essa imagem de "vida digna e morte sem dor" soa confortável, mas falha na prática por dois motivos: primeiro, erros de insensibilização ainda acontecem em linha rápida de frigorífico; segundo, um frango de corte vive uns 42 dias e um porco morre em poucos meses quando poderia viver anos. Mesmo sem dor física no último segundo, tirar uma vida inteira de um ser que quer continuar vivendo só por sabor continua justo pra você?',
+    ],
+    critic: [
+      'A indústria moderna utiliza normas rígidas de insensibilização justamente para evitar dor e estresse no momento do abate, e comparar a expectativa de vida natural com a de criação ignora o próprio objetivo da produção de alimentos.',
+    ],
+    next: ['B1', 'B5', 'B10'],
+  },
+  {
+    id: 'MBX_GALINHA_CALCIO_OVO_GAIOLA',
+    family: 'B',
+    match: /\b(90.*galinha|galinha.*gaiola|poedeira|falta de calcio|se quebra.*ovo|dar o ovo para a galinha|ovo que ia nascer|ovo galado)\b/i,
+    vegan: [
+      'Curiosidade biológica rápida: o ovo de granja não é galado, então não tem pintinho ali dentro (devolver o ovo cozido pra galinha até repõe o cálcio que o corpo dela perde botando muito além do natural!). E no Brasil a grande maioria das poedeiras comerciais ainda vive em gaiolas apertadas por genética forçada pra botar centenas de ovos por ano. Olhando por esse lado, o ovo acaba ficando bem longe de ser "de graça", né?',
+    ],
+    critic: [
+      'Com certeza existe espaço pra melhorar as condições das galinhas poedeiras e tirar aves de gaiolas pequenas, mas muita gente ainda prefere consumir ovos de criações com melhor manejo em vez de eliminar totalmente o alimento.',
+    ],
+    next: ['B1', 'B8', 'I1'],
+  },
+  {
+    id: 'MBX_FEIJAO_300G_FERRO',
+    family: 'G',
+    match: /\b(300 ?g de feijao|300g.*feijao|100 ?g de carne|falta ferro|absorcao.*ferro|ferro heme|exige muito conhecimento|precisa inventar substituto|aminoacidos completos)\b/i,
+    vegan: [
+      'Ninguém precisa bater 300g de feijão num prato só! O corpo soma proteína ao longo do dia todo: arroz, feijão, lentilha, grão-de-bico, soja, aveia e amendoim já entregam todos os aminoácidos essenciais sem complicação. E pro ferro vegetal, um limão ou laranja junto da refeição turbina a absorção na hora! Sem precisar de comida chique nem tabela complicada, qual desses pratos simples você já come no dia a dia?',
+    ],
+    critic: [
+      'Proteína e ferro de origem animal têm densidade e biodisponibilidade bem altas por porção pequena; numa dieta totalmente sem carne, a pessoa realmente precisa ficar mais atenta às combinações e aos exames.',
+    ],
+    next: ['G1', 'G4', 'MBX_O_QUE_COMER_PRATICO'],
+  },
+  {
+    id: 'MBX_AGRO_12_POR_CENTO_DESMATA',
+    family: 'H',
+    match: /\b(12 ?%|12 ?por ?cento|doze por cento|agro.*12\b.*emiss|12\b.*das emissoes|85 ?% da soja|85 ?(?:por cento)? ?da soja|soja.*vegano|cerrado.*soja|populacao humana vai cair|populacao.*metade|parcela pequena.*agro|produzir de forma melhor)\b/i,
+    vegan: [
+      'Vale sempre usar os números com precisão: dizer que "65% do Cerrado virou soja" exagera, mas a maior parte da soja do mundo realmente vai pra ração animal (perto de 75% a 80%, dependendo da base), e a pecuária pesa muito tanto nas emissões diretas (metano) quanto no desmatamento e uso de terra. Dá pra melhorar a técnica no campo, mas comer plantas direto sempre economiza água e lavoura. Onde você acha que dá pra cortar mais desperdício primeiro?',
+    ],
+    critic: [
+      'Quando olhamos só emissões diretas globais sem misturar todo o uso da terra, a agropecuária aparece como parcela menor do que muita gente imagina, e tecnologias de manejo mais eficiente também reduzem bastante o impacto.',
+    ],
+    next: ['H1', 'H4', 'H7'],
+  },
+  {
+    id: 'MBX_ONCA_DILEMA_EXTREMO',
+    family: 'F',
+    match: /\b(mata a onca|onca.*crianca|onca atacar|atacar uma crianca)\b/i,
+    vegan: [
+      'Em legítima defesa imediata contra um ataque real de onça, qualquer pessoa age pra proteger a própria vida ou a de uma criança! Só que uma situação rara de perigo extremo não justifica criar e abater bilhões de bois, porcos e frangos mansos todos os anos pra um almoço que poderia ser vegetal. Faz sentido não confundir autodefesa de emergência com escolha de rotina?',
+    ],
+    critic: [
+      'Esse exemplo mostra que, quando a segurança humana está diretamente ameaçada, a prioridade pela vida humana se impõe na prática sem hesitação.',
+    ],
+    next: ['MBX_PRIORIZACAO_INCENDIO', 'F1', 'A13'],
+  },
+  {
+    id: 'MBX_GATO_SOLTO_FAUNA',
+    family: 'I',
+    match: /\b(gato solto|gatos soltos|gato na natureza|gatos.*fauna|gato caca passarinho)\b/i,
+    vegan: [
+      'Você tem toda razão em lembrar desse problema! Gatos domésticos soltos na rua causam um impacto gigante sobre aves e pequenos animais silvestres. Por isso quem cuida de verdade defende guarda responsável dentro de casa (com tela!), castração e nunca abandonar. Cuidar de um pet sem prejudicar a fauna nativa não combina justamente com respeitar todos os animais?',
+    ],
+    critic: [
+      'O impacto de gatos domésticos livres sobre a fauna silvestre mostra que mesmo ações bem-intencionadas em relação aos animais podem gerar efeitos ecológicos sérios.',
+    ],
+    next: ['I33', 'MBX_JAVALI_INVASOR_CONTRAC', 'F1'],
+  },
+  {
+    id: 'MBX_CARNE_CULTIVADA_FUTURO',
+    family: 'J',
+    match: /\b(carne cultivada.*sintetica|nao e sintetica|cultivo simples|carne de laboratorio.*escala|carne celular.*barata)\b/i,
+    vegan: [
+      'Carne cultivada é feita a partir de células animais reais, então tecnicamente não é "plástico" nem artificial no sentido popular, e tem potencial enorme! O desafio hoje ainda é custo e escala industrial pra chegar barata no mercado. Mas a boa notícia é que enquanto ela não populariza, a gente já consegue poupar vidas hoje com comida gostosa e acessível. Se ela custar igual amanhã, você trocaria sem pensar duas vezes?',
+    ],
+    critic: [
+      'A carne cultivada é uma promessa tecnológica interessante, mas ainda enfrenta barreiras enormes de custo, energia e aceitação do consumidor antes de substituir a produção tradicional.',
+    ],
+    next: ['MBX_FUTURO_ALIMENTAR', 'J6', 'J1'],
+  },
+  {
+    id: 'MBX_HUMANIZAR_ANIMAIS',
+    family: 'A',
+    match: /\b(humanizar animais?|humanizacao.*animal|tratar bicho como gente|bicho nao e gente|roupinha em cachorro)\b/i,
+    vegan: [
+      'Concordo contigo que humanizar de um jeito que desrespeita o instinto do animal faz mal pra ele! Cachorro precisa farejar e correr, não ser tratado como boneco. Só repara numa coisa: respeitar a natureza de um bicho significa não atrapalhar a vida dele nem causar dor, o que também inclui não colocar o boi numa jaula ou no abatedouro. Concorda que dá pra não humanizar e mesmo assim não maltratar?',
+    ],
+    critic: [
+      'Tratar animais como se fossem seres humanos de verdade pode até prejudicar o bem-estar deles; respeitar as diferenças naturais de cada espécie é parte do cuidado sério.',
+    ],
+    next: ['A1', 'A8', 'I33'],
+  },
+  {
+    id: 'MBX_DISNEY_ABOLICAO_PALAVRA',
+    family: 'L',
+    match: /\b(documentario da disney|filme da disney|fora da curva.*maus tratos|abolicao.*escravidao|palavra abolicao|exterminar seres humanos|querem exterminar humanos)\b/i,
+    vegan: [
+      'Três pontos rápidos e diretos: primeiro, a palavra "abolição" existe no dicionário pra qualquer prática que a gente decide encerrar (não é só pra um capítulo da história humana); segundo, ninguém sério propõe exterminar humanos, é literalmente o oposto, queremos menos violência; e terceiro, o problema não é só "fazenda fora da curva", até práticas comuns e legais causam sofrimento. Se a gente deixar os exageros de lado, qual ponto real mais te incomoda nessa ideia?',
+    ],
+    critic: [
+      'Quando o debate usa palavras carregadas demais ou mostra só os piores casos extremos, muita gente sente que a crítica fica injusta com quem tenta trabalhar dentro das regras.',
+    ],
+    next: ['L1', 'ADV_REFORM_VS_ABOLITION', 'B10'],
   },
 ];

@@ -2861,6 +2861,42 @@ mark {
   }
 }
 
+/* Memória entre rodadas */
+.setup-memory-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin-top: 8px;
+  font: 600 0.78rem var(--mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--suave);
+}
+
+.setup-memory-clear {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: 600 0.78rem var(--mono);
+  color: var(--tinta2);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.setup-memory-clear:hover {
+  color: var(--laranja);
+}
+
+.verdict-evolution-note {
+  margin: -8px 0 0;
+  font: 600 0.82rem var(--mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--verde);
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

@@ -714,7 +714,7 @@ function sanitizeTranscript(rawTranscript) {
     .slice(0, 300)
     .map((item) => ({
       speaker: item?.speaker === 'YOU' ? 'YOU' : 'GEMINI',
-      text: clampString(item?.text, 600),
+      text: clampString(item?.text, 900),
       timestampSec: Math.max(0, Math.min(300, Number(item?.timestampSec) || 0)),
     }))
     .filter((item) => item.text.length > 0);
@@ -754,7 +754,8 @@ async function handleApi(req, res, url) {
         throw new HttpError(400, 'Escolha um tema para iniciar a rodada.');
       }
 
-      const opening = buildOpeningReply({ topic, userStance, geminiStance });
+      const openingPrefix = clampString(body.openingPrefix, 240);
+      const opening = buildOpeningReply({ topic, userStance, geminiStance, openingPrefix });
       const aiResult = await generateWithFreeChain({
         systemInstruction: buildHybridTurnSystemInstruction({
           isDevilAdvocate: isUserDefendingVegan({ topic, userStance, geminiStance }),
@@ -798,10 +799,11 @@ async function handleApi(req, res, url) {
       const topic = clampString(body.topic, 240) || 'Debate de ética animal';
       const userStance = clampString(body.userStance, 120) || 'Defendo';
       const geminiStance = clampString(body.geminiStance, 120) || 'Contesto';
-      const userMessage = clampString(body.userMessage, 700);
+      const userMessage = clampString(body.userMessage, 1000);
+      const crossRoundSummary = clampString(body.crossRoundSummary, 900);
       const remainingSec = Math.max(0, Math.min(180, Number(body.remainingSec) || 105));
       const usedKeys = Array.isArray(body.usedKeys)
-        ? body.usedKeys.slice(0, 40).map((k) => clampString(k, 32)).filter(Boolean)
+        ? body.usedKeys.slice(0, 120).map((k) => clampString(k, 32)).filter(Boolean)
         : [];
       const transcript = sanitizeTranscript(body.transcript);
 
@@ -818,6 +820,7 @@ async function handleApi(req, res, url) {
         transcript,
         usedKeys,
         remainingSec,
+        crossRoundSummary,
       });
 
       // Etapa 2 (Opção 2): envia só os trechos filtrados para a IA gratuita formular a réplica
@@ -832,6 +835,8 @@ async function handleApi(req, res, url) {
           userMessage,
           transcript,
           compactContext: retrieval.compactContext,
+          memorySummary: retrieval.memorySummary || '',
+          crossRoundSummary,
           remainingSec,
         }),
         jsonMode: false,

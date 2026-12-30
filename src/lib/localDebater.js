@@ -25,11 +25,17 @@ import { VEGAN_KNOWLEDGE } from '../data/veganKnowledge.js';
 import {
   applyTonePrefix,
   buildClosingSummary,
+  buildConversationMemory,
+  buildMemoryRecallReply,
   detectAgreementOrEcho,
   detectConversationCallback,
+  detectFollowUpAnchor,
+  detectMemoryRecallRequest,
+  detectStanceShift,
   detectUserTone,
   ensureSingleEndingQuestion,
   findTranscriptCallbacks,
+  stripTrailingCurrentUser,
 } from './megabrain.js';
 import {
   buildGlossarioSocraticReply,
@@ -1523,8 +1529,16 @@ function formatCompactContext({
   matchedHistoriaNodes = [],
   isAdvancedUser = false,
   varHit = null,
+  memorySummary = '',
+  crossRoundSummary = '',
 }) {
   const parts = [];
+  if (crossRoundSummary) {
+    parts.push(`Memória entre rodadas:\n${crossRoundSummary}`);
+  }
+  if (memorySummary) {
+    parts.push(`Memória completa da rodada:\n${memorySummary}`);
+  }
   if (varHit) {
     parts.push(`Variação reconhecida do Guia (${varHit.code}): "${varHit.phrase}"`);
   }
@@ -1567,8 +1581,8 @@ function formatCompactContext({
     parts.push(
       'Argumentos da base (use como fundamento, sem copiar roboticamente):\n' +
         matchedArgs
-          .slice(0, 5)
-          .map((x) => `- Objeção: ${stripEntryCode(x.q).slice(0, 140)} | Resposta: ${stripEntryCode(x.a).slice(0, 260)}`)
+          .slice(0, 7)
+          .map((x) => `- Objeção: ${stripEntryCode(x.q).slice(0, 150)} | Resposta: ${stripEntryCode(x.a).slice(0, 280)}`)
           .join('\n'),
     );
   }
@@ -1591,7 +1605,7 @@ function formatCompactContext({
   return parts.join('\n\n');
 }
 
-export function buildOpeningReply({ topic, userStance, geminiStance }) {
+export function buildOpeningReply({ topic, userStance, geminiStance, openingPrefix = '' }) {
   const devil = isUserDefendingVegan({ topic, userStance, geminiStance });
   const kws = extractKeywords(`${topic} ${userStance} ${geminiStance}`);
   const ranked = ALL_ENTRIES.map((e) => ({
@@ -1635,8 +1649,10 @@ export function buildOpeningReply({ topic, userStance, geminiStance }) {
     }
   }
 
+  const finalOpening = openingPrefix ? `${openingPrefix} ${reply}` : reply;
+
   return {
-    reply: sanitizeNoEmDash(reply),
+    reply: ensureSingleEndingQuestion(sanitizeNoEmDash(finalOpening)),
     usedKeys: top ? [top.key] : [],
     matchedRef: devilThread
       ? `Guia · Bloco ${devilThread.family}`
@@ -1662,16 +1678,24 @@ export function retrieveForTurn({
   transcript = [],
   usedKeys = [],
   remainingSec = 105,
+  crossRoundSummary = '',
 }) {
+  const priorTranscript = stripTrailingCurrentUser(transcript, userMessage);
   const usedSet = new Set(Array.isArray(usedKeys) ? usedKeys : []);
   const devil = isUserDefendingVegan({ topic, userStance, geminiStance });
+  const memory = buildConversationMemory(priorTranscript, {
+    currentUserMessage: userMessage,
+    topic,
+    familyLabels: FAMILY_LABELS,
+    matchFamiliesFn: (txt) => findMatchingDialogueNodes(txt).map((n) => n.family).filter(Boolean),
+  });
   const isGibberish = detectGibberish(userMessage);
   if (isGibberish) {
-    const priorAiTextsNorm = transcript
+    const priorAiTextsNorm = priorTranscript
       .filter((t) => t.speaker === 'GEMINI')
       .map((t) => normalizeText(t.text))
       .filter(Boolean);
-    const seed = transcript.length + String(userMessage || '').length;
+    const seed = priorTranscript.length + String(userMessage || '').length;
     const reply =
       pickUnusedVariant(UNINTELLIGIBLE_REPLIES, priorAiTextsNorm, seed) ||
       UNINTELLIGIBLE_REPLIES[0];
@@ -1683,13 +1707,17 @@ export function retrieveForTurn({
       matchedEpi: [],
       detectedFallacy: null,
       compactContext: 'O usuário enviou uma mensagem sem sentido aparente (ex.: letras aleatórias ou falha de transcrição). Diga educadamente que não compreendeu o argumento e peça para reformular.',
+      memorySummary: memory.promptSummary,
       fallbackReply: sanitizeNoEmDash(reply),
       usedKeys: Array.from(usedSet),
       isDevilAdvocate: devil,
     };
   }
 
-  const msgKws = extractKeywords(userMessage);
+  const followUpAnchor = detectFollowUpAnchor(userMessage, priorTranscript);
+  const isMemoryRecall = detectMemoryRecallRequest(userMessage);
+  const effectiveQuery = followUpAnchor ? `${userMessage} ${followUpAnchor.anchorText}` : userMessage;
+  const msgKws = extractKeywords(effectiveQuery);
   const topicKws = extractKeywords(`${topic} ${userStance} ${geminiStance}`);
   const detectedFallacy = detectFallacy(userMessage, { isUserDefendingVegan: devil });
   const conceptMatches = detectMatchingConceptRebuttals(userMessage);
@@ -1737,7 +1765,7 @@ export function retrieveForTurn({
     .filter((e) => e.score > 0.5)
     .sort((a, b) => b.score - a.score);
 
-  const matchedArgs = scoredEntries.slice(0, 6);
+  const matchedArgs = scoredEntries.slice(0, 8);
   const bestEntry =
     (devil && activeFamily ? matchedArgs.find((e) => e.family === activeFamily) : null) ||
     matchedArgs[0] ||
@@ -1781,13 +1809,13 @@ export function retrieveForTurn({
     .slice(0, 2)
     .map((x) => x.text);
 
-  const nextUsedKeys = bestEntry ? [...usedSet, bestEntry.key].slice(-24) : Array.from(usedSet);
-  const priorAiTextsNorm = transcript
+  const nextUsedKeys = bestEntry ? [...usedSet, bestEntry.key].slice(-100) : Array.from(usedSet);
+  const priorAiTextsNorm = priorTranscript
     .filter((t) => t.speaker === 'GEMINI')
     .map((t) => normalizeText(t.text))
     .filter(Boolean);
 
-  const turnCount = transcript.filter((t) => t.speaker === 'YOU').length;
+  const turnCount = priorTranscript.filter((t) => t.speaker === 'YOU').length;
   const followUpSeed =
     turnCount +
     usedSet.size +
@@ -1820,17 +1848,18 @@ export function retrieveForTurn({
   const isAdvancedUser =
     hasAdvancedNode ||
     ADVANCED_REASONING_RE.test(userMessage) ||
-    transcript.some((t) => t.speaker === 'YOU' && ADVANCED_REASONING_RE.test(t.text || ''));
+    priorTranscript.some((t) => t.speaker === 'YOU' && ADVANCED_REASONING_RE.test(t.text || ''));
   const guardHit = detectRhetoricalGuard(userMessage, { isDevilAdvocate: devil });
   const glossarioHit = lookupGlossarioTerm(userMessage);
   const weakVeganHit = devil ? detectWeakVeganArgument(userMessage) : null;
-  const callbackHit = detectConversationCallback(transcript, userMessage, { isDevilAdvocate: devil });
+  const stanceShiftHit = !guardHit && !isMetaConfusion ? detectStanceShift(priorTranscript, userMessage, { isDevilAdvocate: devil }) : null;
+  const callbackHit = detectConversationCallback(priorTranscript, userMessage, { isDevilAdvocate: devil });
   const agreementHit =
-    !guardHit && !glossarioHit && !isMetaConfusion
-      ? detectAgreementOrEcho(transcript, userMessage, { isDevilAdvocate: devil })
+    !guardHit && !glossarioHit && !isMetaConfusion && !isMemoryRecall && !stanceShiftHit
+      ? detectAgreementOrEcho(priorTranscript, userMessage, { isDevilAdvocate: devil })
       : null;
   const userTone = detectUserTone(userMessage);
-  const lastNode = findLastDialogueNode(transcript);
+  const lastNode = findLastDialogueNode(priorTranscript);
 
   const followUpFamily =
     matchedDialogueNodes[0]?.family ||
@@ -1851,6 +1880,10 @@ export function retrieveForTurn({
     fallbackReply =
       pickUnusedVariant(guardHit.replies, priorAiTextsNorm, followUpSeed) ||
       guardHit.replies[0];
+  } else if (isMemoryRecall) {
+    fallbackReply = buildMemoryRecallReply(memory, { topic, isDevilAdvocate: devil });
+  } else if (stanceShiftHit && !wasTextAlreadySaid(stanceShiftHit.reply, priorAiTextsNorm) && remainingSec > 18) {
+    fallbackReply = stanceShiftHit.reply;
   } else if (glossarioHit) {
     fallbackReply = buildGlossarioSocraticReply(glossarioHit, { isDevilAdvocate: devil });
   } else if (
@@ -1876,9 +1909,10 @@ export function retrieveForTurn({
     (!matchedIntent || matchedIntent.id !== 'INT_WRAP_UP')
   ) {
     fallbackReply = buildClosingSummary({
-      transcript: [...transcript, { speaker: 'YOU', text: userMessage, timestampSec: 105 - remainingSec }],
+      transcript: [...priorTranscript, { speaker: 'YOU', text: userMessage, timestampSec: 105 - remainingSec }],
       isDevilAdvocate: devil,
       topic,
+      memory,
     });
   } else if (isMetaConfusion) {
     if (devil) {
@@ -2128,15 +2162,26 @@ export function retrieveForTurn({
     matchedHistoriaNodes,
     isAdvancedUser,
     varHit: guardHit ? null : varHit,
+    memorySummary: memory.promptSummary,
+    crossRoundSummary,
   });
 
   const guardInstruction = guardHit
     ? `ALERTA DE RETÓRICA (${guardHit.label}): ${guardHit.explanation} Responda com calma, dignidade e sem sermão, nunca use identidade ou orientação sexual como ofensa, desmonte o desvio (ad hominem, espantalho ou fuga do assunto) e traga a conversa de volta ao tema "${topic}".\n\n`
     : '';
-  const agreementInstruction = !guardHit && agreementHit
+  const stanceShiftInstruction = !guardHit && stanceShiftHit
+    ? `${stanceShiftHit.contextNote}\n\n`
+    : '';
+  const recallInstruction = !guardHit && isMemoryRecall
+    ? `O usuário pediu para relembrar ou resumir a conversa até aqui. Use a memória completa da rodada com fidelidade.\n\n`
+    : '';
+  const followUpInstruction = !guardHit && !isMemoryRecall && followUpAnchor
+    ? `A fala atual é uma continuação direta do ponto anterior ("${followUpAnchor.lastAiText.slice(0, 140)}"). Mantenha o fio da meada em vez de reiniciar o assunto.\n\n`
+    : '';
+  const agreementInstruction = !guardHit && !isMemoryRecall && agreementHit
     ? `${agreementHit.contextNote}\n\n`
     : '';
-  const callbackInstruction = !guardHit && !agreementHit && callbackHit
+  const callbackInstruction = !guardHit && !isMemoryRecall && !agreementHit && callbackHit
     ? `Callback de coerência detectado (priorize citar com respeito): ${callbackHit.reply}\n\n`
     : '';
 
@@ -2155,7 +2200,8 @@ export function retrieveForTurn({
           momentumReason: guardHit.momentumReason,
         }
       : detectedFallacy,
-    compactContext: `${guardInstruction}${agreementInstruction}${callbackInstruction}${compactContext}`,
+    compactContext: `${guardInstruction}${stanceShiftInstruction}${recallInstruction}${followUpInstruction}${agreementInstruction}${callbackInstruction}${compactContext}`,
+    memorySummary: memory.promptSummary,
     fallbackReply: polishedFallback,
     usedKeys: nextUsedKeys,
     isDevilAdvocate: devil,

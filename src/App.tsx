@@ -33,6 +33,14 @@ import {
   sendDebateTurn,
   startDebateRound,
 } from './lib/debateClient';
+import {
+  buildCrossRoundContext,
+  buildEvolutionNote,
+  clearSessionMemory,
+  loadSessionMemory,
+  recordRoundMemory,
+  type SessionMemory,
+} from './lib/sessionMemory';
 import type {
   DebateMessage,
   DebateSource,
@@ -99,12 +107,15 @@ export function App() {
   const [verdictSource, setVerdictSource] = useState<DebateSource | null>(() =>
     qaMode === 'post' ? 'local' : null,
   );
+  const [sessionMemory, setSessionMemory] = useState<SessionMemory>(() => loadSessionMemory());
+  const [evolutionNote, setEvolutionNote] = useState<string | null>(null);
 
   // Refs for latest values and async lifecycle
   const mountedRef = useRef<boolean>(true);
   const roundStartMsRef = useRef<number>(0);
   const nextMsgIdRef = useRef<number>(10);
   const usedKeysRef = useRef<string[]>([]);
+  const crossRoundSummaryRef = useRef<string>('');
   const messagesRef = useRef<DebateMessage[]>(messages);
   messagesRef.current = messages;
   const activeConfigRef = useRef<RoundConfig>(activeConfig);
@@ -174,6 +185,9 @@ export function App() {
           transcript: toTranscriptPayload(list),
         });
         if (!mountedRef.current || reqId !== judgeReqIdRef.current) return;
+        const prevMemory = loadSessionMemory();
+        setEvolutionNote(buildEvolutionNote(prevMemory, result.verdict));
+        setSessionMemory(recordRoundMemory(config, result.verdict));
         setVerdict(result.verdict);
         setVerdictSource(result.source);
         setJudgeLoading(false);
@@ -251,16 +265,24 @@ export function App() {
       setMomentumTick(0);
       setVerdict(null);
       setVerdictSource(null);
+      setEvolutionNote(null);
       setJudgeError(null);
       setRemainingSec(ROUND_DURATION_SECONDS);
       setStage('live');
       setThinking(true);
+
+      const crossCtx = buildCrossRoundContext(loadSessionMemory(), {
+        topic: config.topic,
+        userStance: config.userStance,
+      });
+      crossRoundSummaryRef.current = crossCtx.promptSummary;
 
       try {
         const data = await startDebateRound({
           topic: config.topic,
           userStance: config.userStance,
           geminiStance: config.geminiStance,
+          openingPrefix: crossCtx.openingPrefix || undefined,
         });
         if (!mountedRef.current || endingRoundRef.current) return;
         usedKeysRef.current = data.usedKeys;
@@ -328,9 +350,10 @@ export function App() {
         userStance: cfg.userStance,
         geminiStance: cfg.geminiStance,
         userMessage: text,
-        transcript: toTranscriptPayload(nextHistory),
+        transcript: toTranscriptPayload(messagesRef.current),
         usedKeys: usedKeysRef.current,
         remainingSec: remainingSecRef.current,
+        crossRoundSummary: crossRoundSummaryRef.current || undefined,
       });
       if (!mountedRef.current || endingRoundRef.current) return;
 
@@ -523,6 +546,12 @@ export function App() {
             canStart={hasValidInput}
             startDisabledReason={startDisabledReason}
             systemBanner={setupError}
+            sessionStats={buildCrossRoundContext(sessionMemory)}
+            onClearMemory={() => {
+              clearSessionMemory();
+              setSessionMemory({ rounds: [] });
+              crossRoundSummaryRef.current = '';
+            }}
             onStartRound={() => void startRoundWithConfig(buildCurrentConfig())}
           />
         ) : null}
@@ -552,6 +581,7 @@ export function App() {
             config={activeConfig}
             verdict={verdict}
             verdictSource={verdictSource}
+            evolutionNote={evolutionNote}
             loading={judgeLoading}
             error={judgeError}
             highlightClip={null}
